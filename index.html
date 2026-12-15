@@ -13,78 +13,88 @@
   <link id="appleTouchIcon" rel="apple-touch-icon" />
   <link id="pwaManifest" rel="manifest" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
     .tab-active { color: #2563eb; border-bottom: 3px solid #2563eb; font-weight: 700; }
+    .dark .tab-active { color: #60a5fa; border-bottom: 3px solid #60a5fa; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen pb-24">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen pb-24 transition-colors duration-200">
 
   <!-- 頂部導覽列 -->
-  <header class="bg-white sticky top-0 z-30 shadow-sm">
-    <div class="max-w-2xl mx-auto px-4 pt-3 pb-2 flex items-center justify-between">
+  <header class="bg-white dark:bg-slate-900 sticky top-0 z-30 shadow-sm dark:shadow-slate-900/80 border-b border-transparent dark:border-slate-800">
+    <div class="max-w-4xl mx-auto px-4 pt-3 pb-2 flex items-center justify-between">
       <div class="flex items-center gap-2">
         <span class="text-xl">🗂️</span>
-        <h1 class="font-bold text-lg tracking-tight text-slate-900">生活隨手記</h1>
+        <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">生活隨手記</h1>
       </div>
       <div class="flex items-center gap-1.5">
+        <!-- 深色 / 淺色主題切換按鈕 -->
+        <button onclick="toggleTheme()" id="themeToggleBtn" title="切換深色/淺色主題" class="p-2 rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm transition">
+          🌙
+        </button>
         <!-- 安裝至手機桌面按鈕 -->
-        <button onclick="openInstallModal()" id="installAppBtn" title="安裝到手機桌面" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center gap-1 transition">
+        <button onclick="openInstallModal()" id="installAppBtn" title="安裝到手機桌面" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 flex items-center gap-1 transition">
           <span>📲</span><span class="hidden sm:inline">安裝 App</span>
         </button>
         <!-- 雲端同步狀態與設定按鈕 -->
-        <button onclick="openCloudModal()" id="cloudBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+        <button onclick="openCloudModal()" id="cloudBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
           <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span id="cloudStatusText">未連線雲端</span>
         </button>
         <!-- 手動重新拉取雲端資料 -->
-        <button onclick="pullFromCloud(true)" id="refreshBtn" title="立即從雲端同步" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm hidden">
+        <button onclick="pullFromCloud(true)" id="refreshBtn" title="立即從雲端同步" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm hidden">
           🔄
         </button>
         <!-- 本機備份還原 -->
-        <button onclick="openBackupModal()" title="本機備份與還原" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm">
+        <button onclick="openBackupModal()" title="本機備份與還原" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm">
           💾
         </button>
       </div>
     </div>
 
     <!-- 分頁籤 -->
-    <nav class="max-w-2xl mx-auto grid grid-cols-3 text-center text-sm border-t border-slate-100">
+    <nav class="max-w-4xl mx-auto grid grid-cols-3 text-center text-sm border-t border-slate-100 dark:border-slate-800">
       <button onclick="switchTab('coupons')" id="tab-coupons" class="py-3 tab-active transition">
-        🎫 票券兌換 <span id="badge-coupons" class="ml-1 text-xs bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded-full hidden">0</span>
+        🎫 票券兌換 <span id="badge-coupons" class="ml-1 text-xs bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 px-1.5 py-0.5 rounded-full hidden">0</span>
       </button>
-      <button onclick="switchTab('promos')" id="tab-promos" class="py-3 text-slate-500 transition">
+      <button onclick="switchTab('promos')" id="tab-promos" class="py-3 text-slate-500 dark:text-slate-400 transition">
         🔥 限時優惠
       </button>
-      <button onclick="switchTab('spots')" id="tab-spots" class="py-3 text-slate-500 transition">
+      <button onclick="switchTab('spots')" id="tab-spots" class="py-3 text-slate-500 dark:text-slate-400 transition">
         🍴 口袋名單
       </button>
     </nav>
   </header>
 
   <!-- 即將到期警示橫幅 -->
-  <div id="urgentBanner" class="max-w-2xl mx-auto px-4 mt-3 hidden">
-    <div class="bg-rose-50 border border-rose-200 text-rose-800 px-3.5 py-2.5 rounded-xl text-xs flex items-center justify-between">
+  <div id="urgentBanner" class="max-w-4xl mx-auto px-4 mt-3 hidden">
+    <div class="bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 px-3.5 py-2.5 rounded-xl text-xs flex items-center justify-between">
       <span id="urgentText" class="font-medium"></span>
       <button onclick="switchTab('coupons')" class="underline font-bold ml-2 shrink-0">查看</button>
     </div>
   </div>
 
   <!-- 主內容區 -->
-  <main class="max-w-2xl mx-auto px-4 mt-4">
+  <main class="max-w-4xl mx-auto px-4 mt-4">
     <!-- 搜尋與篩選列 -->
     <div class="flex gap-2 mb-4">
-      <input type="text" id="searchInput" oninput="render()" placeholder="搜尋名稱、平台、區域或備註..."
-        class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500" />
-      <select id="filterSelect" onchange="render()" class="bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-600 focus:outline-none">
+      <input type="text" id="searchInput" oninput="render()" placeholder="搜尋名稱、通路、區域或備註..."
+        class="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+      <select id="filterSelect" onchange="render()" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-600 dark:text-slate-300 focus:outline-none">
         <option value="active">進行中 / 未用</option>
         <option value="all">全部顯示</option>
         <option value="done">已使用 / 結束</option>
       </select>
     </div>
 
-    <!-- 清單容器 -->
-    <div id="listContainer" class="space-y-3"></div>
+    <!-- 清單容器（回復多欄卡片網格排版） -->
+    <div id="listContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
   </main>
 
   <!-- 懸浮新增按鈕 -->
@@ -94,46 +104,59 @@
   </button>
 
   <!-- 新增/編輯表單彈窗 -->
-  <div id="formModal" class="fixed inset-0 bg-black/50 z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
+  <div id="formModal" class="fixed inset-0 bg-black/60 z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-4">
-        <h3 id="modalTitle" class="font-bold text-lg">新增項目</h3>
-        <button onclick="closeFormModal()" class="text-slate-400 hover:text-slate-600 text-xl px-2">✕</button>
+        <h3 id="modalTitle" class="font-bold text-lg text-slate-900 dark:text-white">新增項目</h3>
+        <button onclick="closeFormModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl px-2">✕</button>
       </div>
       <form id="itemForm" onsubmit="saveItem(event)" class="space-y-3.5 text-sm">
         <input type="hidden" id="editId" />
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">名稱 / 標題 *</label>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">名稱 / 標題 *</label>
           <input type="text" id="fTitle" required placeholder="例如：星巴克買一送一券 / 某某拉麵"
-            class="w-full border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-blue-500" />
+            class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500" />
         </div>
 
         <!-- 票券專用欄位 -->
         <div id="fields-coupons" class="space-y-3.5">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">來源平台</label>
-              <input type="text" id="fPlatform" placeholder="LINE / Momo / 超商App"
-                class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">兌換通路</label>
+              <select id="fPlatform" onchange="toggleCustomPlatform()"
+                class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500">
+                <option value="LINE">LINE</option>
+                <option value="Momo">Momo</option>
+                <option value="7-11">7-11</option>
+                <option value="全家">全家</option>
+                <option value="麥當勞">麥當勞</option>
+                <option value="其他">其他</option>
+              </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">到期日 *</label>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">到期日 *</label>
               <input type="date" id="fExpiry"
-                class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+                class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100" />
             </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">兌換序號 / 折扣碼</label>
-            <input type="text" id="fCode" placeholder="可貼上序號方便一鍵複製"
-              class="w-full border border-slate-200 rounded-xl px-3 py-2 font-mono" />
+          <!-- 選擇「其他」通路時的自訂輸入欄位 -->
+          <div id="customPlatformBox" class="hidden">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">自訂兌換通路名稱</label>
+            <input type="text" id="fCustomPlatform" placeholder="請輸入店家或平台名稱（如：肯德基、蝦皮）"
+              class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">📸 票券截圖 / QR Code（自動壓縮省空間）</label>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">兌換序號 / 折扣碼</label>
+            <input type="text" id="fCode" placeholder="可貼上序號方便一鍵複製"
+              class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">📸 票券截圖 / QR Code（自動壓縮省空間）</label>
             <input type="file" id="fImageInput" accept="image/*" onchange="handleImageUpload(event)"
-              class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+              class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 dark:file:bg-blue-950 file:text-blue-700 dark:file:text-blue-300 hover:file:bg-blue-100" />
             <div id="imagePreviewBox" class="mt-2 hidden relative inline-block">
-              <img id="imagePreview" class="h-28 rounded-lg border border-slate-200 object-cover" />
+              <img id="imagePreview" class="h-28 rounded-lg border border-slate-200 dark:border-slate-700 object-cover" />
               <button type="button" onclick="clearUploadedImage()" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full w-6 h-6 text-xs shadow">✕</button>
             </div>
           </div>
@@ -143,18 +166,18 @@
         <div id="fields-promos" class="space-y-3.5 hidden">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">開始日期</label>
-              <input type="date" id="fStartDate" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">開始日期</label>
+              <input type="date" id="fStartDate" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">結束日期 *</label>
-              <input type="date" id="fEndDate" class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">結束日期 *</label>
+              <input type="date" id="fEndDate" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">優惠內容</label>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">優惠內容</label>
             <input type="text" id="fPromoDetail" placeholder="例如：身分證有8享8折、平日午餐第二份半價"
-              class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+              class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100" />
           </div>
         </div>
 
@@ -162,8 +185,8 @@
         <div id="fields-spots" class="space-y-3.5 hidden">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">類型</label>
-              <select id="fCategory" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">類型</label>
+              <select id="fCategory" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100">
                 <option value="美食餐廳">🍜 美食餐廳</option>
                 <option value="小吃飲料">🧋 小吃飲料</option>
                 <option value="咖啡甜點">☕ 咖啡甜點</option>
@@ -172,33 +195,33 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">區域 / 路名</label>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">區域 / 路名</label>
               <input type="text" id="fArea" placeholder="例如：台中南區 / 公益路"
-                class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+                class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Google Maps 網址（選填）</label>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Google Maps 網址（選填）</label>
             <input type="url" id="fMapUrl" placeholder="留空則自動用店名+區域搜尋地圖"
-              class="w-full border border-slate-200 rounded-xl px-3 py-2" />
+              class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100" />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">備註 / 推薦必點</label>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">備註 / 推薦必點</label>
           <textarea id="fNote" rows="2" placeholder="補充說明..."
-            class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
+            class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100"></textarea>
         </div>
 
         <div class="pt-2 flex gap-2">
-          <button type="button" onclick="closeFormModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-medium">取消</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-semibold shadow">儲存並同步</button>
+          <button type="button" onclick="closeFormModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium">取消</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow">儲存並同步</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- QR Code 放大檢視燈箱（白底高對比方便店員掃碼） -->
+  <!-- QR Code 放大檢視燈箱（永遠維持白底高對比方便店員掃碼） -->
   <div id="qrLightbox" onclick="closeQrLightbox()" class="fixed inset-0 bg-black/90 z-50 hidden flex flex-col items-center justify-center p-4">
     <p class="text-white text-xs mb-3 bg-white/10 px-3 py-1 rounded-full">點擊畫面任意處關閉</p>
     <div class="bg-white p-3 rounded-2xl max-w-sm w-full shadow-2xl">
@@ -208,38 +231,38 @@
   </div>
 
   <!-- GitHub 雲端同步設定彈窗 -->
-  <div id="cloudModal" class="fixed inset-0 bg-black/50 z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+  <div id="cloudModal" class="fixed inset-0 bg-black/60 z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg">☁️ GitHub 雲端同步設定</h3>
-        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-600 text-xl">✕</button>
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">☁️ GitHub 雲端同步設定</h3>
+        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl">✕</button>
       </div>
-      <p class="text-xs text-slate-500 leading-relaxed">
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
         資料將加密儲存在您個人 GitHub 帳號的 <strong>私人 Gist</strong> 中，別人無法存取。設定後即可在手機、家裡與公司電腦之間即時同步。
       </p>
 
       <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">1. GitHub Personal Access Token *</label>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">1. GitHub Personal Access Token *</label>
         <input type="password" id="ghTokenInput" placeholder="貼上 ghp_ 開頭的金鑰（需勾選 gist 權限）"
-          class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-500" />
+          class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500" />
       </div>
 
       <div>
         <div class="flex justify-between items-center mb-1">
-          <label class="block text-xs font-semibold text-slate-700">2. Gist ID（同步資料庫代碼）</label>
-          <button type="button" onclick="copyGistId()" id="copyGistBtn" class="text-xs text-blue-600 font-semibold hidden">複製 ID</button>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">2. Gist ID（同步資料庫代碼）</label>
+          <button type="button" onclick="copyGistId()" id="copyGistBtn" class="text-xs text-blue-600 dark:text-blue-400 font-semibold hidden">複製 ID</button>
         </div>
         <input type="text" id="ghGistIdInput" placeholder="首次設定請留空（系統自動建立）；其他裝置請貼上此 ID"
-          class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-500" />
+          class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500" />
       </div>
 
-      <div id="cloudSetupError" class="text-xs text-rose-600 bg-rose-50 p-2.5 rounded-xl hidden"></div>
+      <div id="cloudSetupError" class="text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 p-2.5 rounded-xl hidden"></div>
 
       <div class="pt-1 flex flex-col gap-2">
         <button onclick="connectCloud()" id="connectCloudBtn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow">
           儲存並連線雲端
         </button>
-        <button onclick="disconnectCloud()" id="disconnectCloudBtn" class="w-full py-2 text-xs text-rose-600 hover:bg-rose-50 rounded-xl hidden">
+        <button onclick="disconnectCloud()" id="disconnectCloudBtn" class="w-full py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl hidden">
           解除此裝置的雲端綁定
         </button>
       </div>
@@ -247,15 +270,15 @@
   </div>
 
   <!-- 備份還原彈窗 -->
-  <div id="backupModal" class="fixed inset-0 bg-black/50 z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-3">
+  <div id="backupModal" class="fixed inset-0 bg-black/60 z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-2xl p-5 space-y-3">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg">💾 本機備份與匯入</h3>
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">💾 本機備份與匯入</h3>
         <button onclick="closeBackupModal()" class="text-slate-400 text-xl">✕</button>
       </div>
-      <p class="text-xs text-slate-500">除了雲端同步外，您也可以隨時下載 JSON 檔案留存本機備份。</p>
-      <button onclick="exportData()" class="w-full py-2.5 bg-slate-800 text-white rounded-xl text-sm font-medium">⬇️ 下載 JSON 備份檔</button>
-      <label class="block w-full py-2.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-sm font-medium text-center cursor-pointer">
+      <p class="text-xs text-slate-500 dark:text-slate-400">除了雲端同步外，您也可以隨時下載 JSON 檔案留存本機備份。</p>
+      <button onclick="exportData()" class="w-full py-2.5 bg-slate-800 dark:bg-slate-700 text-white rounded-xl text-sm font-medium">⬇️ 下載 JSON 備份檔</button>
+      <label class="block w-full py-2.5 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-xl text-sm font-medium text-center cursor-pointer">
         ⬆️ 匯入 JSON 備份還原（並同步至雲端）
         <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
       </label>
@@ -263,13 +286,13 @@
   </div>
 
   <!-- 手機安裝桌面捷徑引導彈窗 -->
-  <div id="installModal" class="fixed inset-0 bg-black/50 z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4">
+  <div id="installModal" class="fixed inset-0 bg-black/60 z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-2xl p-5 space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg">📲 安裝至手機桌面</h3>
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">📲 安裝至手機桌面</h3>
         <button onclick="closeInstallModal()" class="text-slate-400 text-xl">✕</button>
       </div>
-      <p class="text-xs text-slate-500 leading-relaxed">
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
         將此網頁加入手機主畫面後，就能像一般 App 一樣點擊圖示全螢幕開啟，不用每次打開瀏覽器找網址！
       </p>
 
@@ -280,33 +303,33 @@
         </button>
       </div>
 
-      <!-- 手動操作步驟說明（iPhone Safari 與通用教學） -->
-      <div class="bg-slate-50 rounded-xl p-3.5 space-y-2.5 text-xs text-slate-700">
+      <!-- 手動操作步驟說明 -->
+      <div class="bg-slate-50 dark:bg-slate-800/80 rounded-xl p-3.5 space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
         <div>
-          <p class="font-bold text-slate-900 mb-0.5">🍎 iPhone（請務必使用 Safari 開啟）：</p>
+          <p class="font-bold text-slate-900 dark:text-white mb-0.5">🍎 iPhone（請務必使用 Safari 開啟）：</p>
           <p>1. 點擊螢幕最下方中間的 <strong>「分享」圖示（方框向上箭頭 ⬆️）</strong></p>
           <p>2. 往下滑動選單，點擊 <strong>「加入主畫面」</strong></p>
           <p>3. 點擊右上角 <strong>「新增」</strong> 即可在桌面看到圖示</p>
         </div>
-        <div class="pt-2 border-t border-slate-200">
-          <p class="font-bold text-slate-900 mb-0.5">🤖 Android（使用 Chrome 開啟）：</p>
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
+          <p class="font-bold text-slate-900 dark:text-white mb-0.5">🤖 Android（使用 Chrome 開啟）：</p>
           <p>點擊右上角 <strong>「⋮ 三個點選單」</strong> → 選擇 <strong>「加到主畫面」</strong> 或 <strong>「安裝應用程式」</strong></p>
         </div>
       </div>
 
-      <button onclick="closeInstallModal()" class="w-full py-2.5 rounded-xl border border-slate-200 text-sm text-slate-600 font-medium">我知道了</button>
+      <button onclick="closeInstallModal()" class="w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-600 dark:text-slate-300 font-medium">我知道了</button>
     </div>
   </div>
 
   <!-- 自訂通知與確認彈窗 -->
-  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs px-4 py-2.5 rounded-full shadow-lg z-50 hidden transition-opacity"></div>
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900/95 dark:bg-slate-800 border border-slate-700 text-white text-xs px-4 py-2.5 rounded-full shadow-lg z-50 hidden transition-opacity"></div>
 
-  <div id="confirmModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-xs rounded-2xl p-5 space-y-4">
-      <h4 class="font-bold text-base text-slate-900">確認操作</h4>
-      <p id="confirmMsg" class="text-sm text-slate-600">確定要刪除這筆紀錄嗎？</p>
+  <div id="confirmModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-xs rounded-2xl p-5 space-y-4">
+      <h4 class="font-bold text-base text-slate-900 dark:text-white">確認操作</h4>
+      <p id="confirmMsg" class="text-sm text-slate-600 dark:text-slate-300">確定要刪除這筆紀錄嗎？</p>
       <div class="flex gap-2">
-        <button onclick="closeConfirmModal()" class="flex-1 py-2 rounded-xl border border-slate-200 text-sm text-slate-600">取消</button>
+        <button onclick="closeConfirmModal()" class="flex-1 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-600 dark:text-slate-300">取消</button>
         <button id="confirmOkBtn" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">確定</button>
       </div>
     </div>
@@ -316,14 +339,51 @@
     const STORAGE_KEY = 'life_pocket_data_v3';
     const GH_TOKEN_KEY = 'life_pocket_gh_token';
     const GH_GIST_KEY = 'life_pocket_gh_gist_id';
+    const THEME_KEY = 'life_pocket_theme';
     const GIST_FILENAME = 'life-pocket-cloud-db.json';
+    const PRESET_PLATFORMS = ['LINE', 'Momo', '7-11', '全家', '麥當勞'];
 
     let currentTab = 'coupons';
     let currentImageBase64 = '';
     let deferredPrompt = null;
     let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { coupons: [], promos: [], spots: [] };
 
-    // 動態生成 PWA 圖示與 Manifest（維持單一檔案免額外上傳圖片）
+    // 深色主題初始化與切換
+    function initTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
+      applyTheme(isDark);
+    }
+
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) {
+        btn.textContent = isDark ? '☀️' : '🌙';
+        btn.title = isDark ? '切換為淺色主題' : '切換為黑色主題';
+      }
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.content = isDark ? '#0f172a' : '#2563eb';
+    }
+
+    function toggleTheme() {
+      const isDark = !document.documentElement.classList.contains('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      applyTheme(isDark);
+    }
+
+    // 兌換通路選擇「其他」時切換自訂欄位
+    function toggleCustomPlatform() {
+      const val = document.getElementById('fPlatform').value;
+      const box = document.getElementById('customPlatformBox');
+      box.classList.toggle('hidden', val !== '其他');
+      if (val !== '其他') {
+        document.getElementById('fCustomPlatform').value = '';
+      }
+    }
+
+    // 動態生成 PWA 圖示與 Manifest
     function setupPWA() {
       const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="260">🗂️</text></svg>`;
       const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
@@ -334,7 +394,7 @@
         short_name: '生活隨手記',
         start_url: window.location.href,
         display: 'standalone',
-        background_color: '#f8fafc',
+        background_color: '#0f172a',
         theme_color: '#2563eb',
         icons: [
           { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
@@ -344,7 +404,6 @@
       const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
       document.getElementById('pwaManifest').href = URL.createObjectURL(manifestBlob);
 
-      // 若已從桌面 App 模式開啟，自動隱藏安裝提示按鈕
       if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
         document.getElementById('installAppBtn').classList.add('hidden');
       }
@@ -404,25 +463,26 @@
 
       if (state === 'synced') {
         dot.className += 'bg-emerald-500';
-        btn.className += 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100';
+        btn.className += 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/60';
         refreshBtn.classList.remove('hidden');
       } else if (state === 'syncing') {
         dot.className += 'bg-amber-400 animate-ping';
-        btn.className += 'bg-amber-50 text-amber-700';
+        btn.className += 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300';
         refreshBtn.classList.remove('hidden');
       } else if (state === 'error') {
         dot.className += 'bg-rose-500';
-        btn.className += 'bg-rose-50 text-rose-700';
+        btn.className += 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400';
         refreshBtn.classList.remove('hidden');
       } else {
         dot.className += 'bg-slate-400';
-        btn.className += 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+        btn.className += 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
         refreshBtn.classList.add('hidden');
       }
     }
 
     // 初始化
     async function init() {
+      initTheme();
       setupPWA();
       render();
       const token = localStorage.getItem(GH_TOKEN_KEY);
@@ -608,7 +668,7 @@
       currentTab = tab;
       ['coupons', 'promos', 'spots'].forEach(t => {
         const el = document.getElementById(`tab-${t}`);
-        el.className = t === tab ? 'py-3 tab-active transition' : 'py-3 text-slate-500 transition';
+        el.className = t === tab ? 'py-3 tab-active transition' : 'py-3 text-slate-500 dark:text-slate-400 transition';
       });
       render();
     }
@@ -665,6 +725,7 @@
     function openFormModal(item = null) {
       document.getElementById('itemForm').reset();
       clearUploadedImage();
+      document.getElementById('customPlatformBox').classList.add('hidden');
       document.getElementById('editId').value = item ? item.id : '';
       ['coupons', 'promos', 'spots'].forEach(t => {
         document.getElementById(`fields-${t}`).classList.toggle('hidden', t !== currentTab);
@@ -679,7 +740,14 @@
         document.getElementById('fTitle').value = item.title || '';
         document.getElementById('fNote').value = item.note || '';
         if (currentTab === 'coupons') {
-          document.getElementById('fPlatform').value = item.platform || '';
+          const plat = item.platform || 'LINE';
+          if (PRESET_PLATFORMS.includes(plat)) {
+            document.getElementById('fPlatform').value = plat;
+          } else {
+            document.getElementById('fPlatform').value = '其他';
+            document.getElementById('customPlatformBox').classList.remove('hidden');
+            document.getElementById('fCustomPlatform').value = plat === '其他' ? '' : plat;
+          }
           document.getElementById('fExpiry').value = item.expiry || '';
           document.getElementById('fCode').value = item.code || '';
           if (item.image) {
@@ -715,8 +783,11 @@
       };
 
       if (currentTab === 'coupons') {
+        const selectedPlat = document.getElementById('fPlatform').value;
+        const customPlat = document.getElementById('fCustomPlatform').value.trim();
+        const finalPlatform = (selectedPlat === '其他' && customPlat) ? customPlat : selectedPlat;
         Object.assign(base, {
-          platform: document.getElementById('fPlatform').value.trim(),
+          platform: finalPlatform,
           expiry: document.getElementById('fExpiry').value,
           code: document.getElementById('fCode').value.trim(),
           image: currentImageBase64
@@ -794,14 +865,15 @@
     }
 
     function render() {
-      const urgentCoupons = db.coupons.filter(c => !c.done && getDaysDiff(c.expiry) <= 3 && getDaysDiff(c.expiry) >= 0);
+      // 票券 7 天內到期通知提醒
+      const urgentCoupons = db.coupons.filter(c => !c.done && getDaysDiff(c.expiry) <= 7 && getDaysDiff(c.expiry) >= 0);
       const badge = document.getElementById('badge-coupons');
       const banner = document.getElementById('urgentBanner');
       if (urgentCoupons.length > 0) {
         badge.textContent = urgentCoupons.length;
         badge.classList.remove('hidden');
         banner.classList.remove('hidden');
-        document.getElementById('urgentText').textContent = `⚠️ 您有 ${urgentCoupons.length} 張票券將在 3 天內到期！`;
+        document.getElementById('urgentText').textContent = `⚠️ 您有 ${urgentCoupons.length} 張票券將在 7 天內到期！`;
       } else {
         badge.classList.add('hidden');
         banner.classList.add('hidden');
@@ -827,47 +899,53 @@
 
       const container = document.getElementById('listContainer');
       if (items.length === 0) {
-        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">目前沒有符合條件的紀錄，點擊右下角「＋」新增吧！</div>`;
+        container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 dark:text-slate-500 text-sm">目前沒有符合條件的紀錄，點擊右下角「＋」新增吧！</div>`;
         return;
       }
 
       container.innerHTML = items.map(item => {
         if (currentTab === 'coupons') {
           const days = getDaysDiff(item.expiry);
-          let statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">剩 ${days} 天</span>`;
-          if (item.done) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">已兌換</span>`;
-          else if (days < 0) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-500">已過期</span>`;
+          const isUrgent = !item.done && days >= 0 && days <= 7;
+          let statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">剩 ${days} 天</span>`;
+          if (item.done) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">已兌換</span>`;
+          else if (days < 0) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500">已過期</span>`;
           else if (days === 0) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold">今天到期</span>`;
-          else if (days <= 3) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">剩 ${days} 天</span>`;
+          else if (days <= 7) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold">剩 ${days} 天</span>`;
 
           return `
-            <div class="bg-white rounded-2xl p-4 shadow-sm border ${days <= 3 && !item.done && days >= 0 ? 'border-rose-300' : 'border-slate-100'} ${item.done ? 'opacity-60' : ''}">
-              <div class="flex justify-between items-start gap-2">
-                <div>
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-bold text-base ${item.done ? 'line-through' : ''}">${escapeHtml(item.title)}</span>
-                    ${statusTag}
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border flex flex-col justify-between ${isUrgent ? 'border-rose-300 dark:border-rose-700' : 'border-slate-100 dark:border-slate-800'} ${item.done ? 'opacity-60' : ''}">
+              <div>
+                <div class="flex justify-between items-start gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${escapeHtml(item.title)}</span>
+                      ${statusTag}
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      ${item.platform ? `<span class="inline-block bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded mr-1 font-medium">${escapeHtml(item.platform)}</span>` : ''}
+                      到期：${item.expiry}
+                    </p>
                   </div>
-                  <p class="text-xs text-slate-500 mt-1">${item.platform ? `平台：${escapeHtml(item.platform)} ｜ ` : ''}到期日：${item.expiry}</p>
+                  ${item.image ? `<img src="${item.image}" onclick="openQrLightbox('${item.image}', '${escapeHtml(item.title)}')" class="w-14 h-14 rounded-xl object-cover border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0" title="點擊放大掃碼" />` : ''}
                 </div>
-                ${item.image ? `<img src="${item.image}" onclick="openQrLightbox('${item.image}', '${escapeHtml(item.title)}')" class="w-14 h-14 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0" title="點擊放大掃碼" />` : ''}
+                ${item.code ? `
+                  <div class="mt-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 flex items-center justify-between">
+                    <code class="text-xs font-mono text-slate-700 dark:text-slate-200 truncate">${escapeHtml(item.code)}</code>
+                    <button onclick="copyCode('${escapeHtml(item.code)}')" class="text-xs text-blue-600 dark:text-blue-400 font-semibold ml-2 shrink-0">複製</button>
+                  </div>` : ''}
+                ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-amber-50/60 dark:bg-amber-950/30 px-2.5 py-1.5 rounded-lg">${escapeHtml(item.note)}</p>` : ''}
               </div>
-              ${item.code ? `
-                <div class="mt-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 flex items-center justify-between">
-                  <code class="text-xs font-mono text-slate-700 truncate">${escapeHtml(item.code)}</code>
-                  <button onclick="copyCode('${escapeHtml(item.code)}')" class="text-xs text-blue-600 font-semibold ml-2 shrink-0">複製</button>
-                </div>` : ''}
-              ${item.note ? `<p class="text-xs text-slate-600 mt-2 bg-amber-50/60 px-2.5 py-1.5 rounded-lg">${escapeHtml(item.note)}</p>` : ''}
-              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 text-xs">
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
                 <div class="flex gap-2">
-                  <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-600 font-semibold'}">
+                  <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400' : 'bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 font-semibold'}">
                     ${item.done ? '↩️ 恢復未用' : '✅ 標記已用'}
                   </button>
-                  ${item.image ? `<button onclick="openQrLightbox('${item.image}', '${escapeHtml(item.title)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">🔍 放大條碼</button>` : ''}
+                  ${item.image ? `<button onclick="openQrLightbox('${item.image}', '${escapeHtml(item.title)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">🔍 放大條碼</button>` : ''}
                 </div>
                 <div class="flex gap-2 text-slate-400">
-                  <button onclick='openFormModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="hover:text-blue-600">編輯</button>
-                  <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600">刪除</button>
+                  <button onclick='openFormModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="hover:text-blue-600 dark:hover:text-blue-400">編輯</button>
+                  <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600 dark:hover:text-rose-400">刪除</button>
                 </div>
               </div>
             </div>`;
@@ -876,26 +954,28 @@
         if (currentTab === 'promos') {
           const startDiff = getDaysDiff(item.startDate);
           const endDiff = getDaysDiff(item.endDate);
-          let badgeHtml = `<span class="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-semibold">進行中（剩 ${endDiff} 天）</span>`;
-          if (item.done || endDiff < 0) badgeHtml = `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-500">已結束</span>`;
-          else if (item.startDate && startDiff > 0) badgeHtml = `<span class="text-xs px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">${startDiff} 天後開始</span>`;
+          let badgeHtml = `<span class="text-xs px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 font-semibold">進行中（剩 ${endDiff} 天）</span>`;
+          if (item.done || endDiff < 0) badgeHtml = `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500">已結束</span>`;
+          else if (item.startDate && startDiff > 0) badgeHtml = `<span class="text-xs px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300">${startDiff} 天後開始</span>`;
 
           return `
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 ${item.done ? 'opacity-60' : ''}">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-base ${item.done ? 'line-through' : ''}">${escapeHtml(item.title)}</span>
-                ${badgeHtml}
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between ${item.done ? 'opacity-60' : ''}">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${escapeHtml(item.title)}</span>
+                  ${badgeHtml}
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">期間：${item.startDate || '即日起'} ～ ${item.endDate}</p>
+                ${item.promoDetail ? `<p class="text-sm text-orange-700 dark:text-orange-300 font-medium mt-1.5">🎁 ${escapeHtml(item.promoDetail)}</p>` : ''}
+                ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">${escapeHtml(item.note)}</p>` : ''}
               </div>
-              <p class="text-xs text-slate-500 mt-1">期間：${item.startDate || '即日起'} ～ ${item.endDate}</p>
-              ${item.promoDetail ? `<p class="text-sm text-orange-700 font-medium mt-1.5">🎁 ${escapeHtml(item.promoDetail)}</p>` : ''}
-              ${item.note ? `<p class="text-xs text-slate-600 mt-2 bg-slate-50 px-2.5 py-1.5 rounded-lg">${escapeHtml(item.note)}</p>` : ''}
-              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 text-xs">
-                <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 text-slate-600' : 'bg-orange-50 text-orange-600 font-semibold'}">
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400' : 'bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-300 font-semibold'}">
                   ${item.done ? '↩️ 恢復進行' : '✅ 標記已參加'}
                 </button>
                 <div class="flex gap-2 text-slate-400">
-                  <button onclick='openFormModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="hover:text-blue-600">編輯</button>
-                  <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600">刪除</button>
+                  <button onclick='openFormModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="hover:text-blue-600 dark:hover:text-blue-400">編輯</button>
+                  <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600 dark:hover:text-rose-400">刪除</button>
                 </div>
               </div>
             </div>`;
@@ -904,25 +984,27 @@
         if (currentTab === 'spots') {
           const mapLink = item.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((item.area || '') + ' ' + item.title)}`;
           return `
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 ${item.done ? 'opacity-60' : ''}">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md mr-1.5">${escapeHtml(item.category)}</span>
-                  <span class="font-bold text-base ${item.done ? 'line-through' : ''}">${escapeHtml(item.title)}</span>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between ${item.done ? 'opacity-60' : ''}">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md mr-1.5">${escapeHtml(item.category)}</span>
+                    <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${escapeHtml(item.title)}</span>
+                  </div>
+                  <a href="${mapLink}" target="_blank" rel="noopener noreferrer" class="text-xs bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1.5 rounded-xl font-semibold shrink-0">
+                    📍 導航
+                  </a>
                 </div>
-                <a href="${mapLink}" target="_blank" rel="noopener noreferrer" class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-xl font-semibold shrink-0">
-                  📍 導航
-                </a>
+                ${item.area ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">區域：${escapeHtml(item.area)}</p>` : ''}
+                ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">${escapeHtml(item.note)}</p>` : ''}
               </div>
-              ${item.area ? `<p class="text-xs text-slate-500 mt-1">區域：${escapeHtml(item.area)}</p>` : ''}
-              ${item.note ? `<p class="text-xs text-slate-600 mt-2 bg-slate-50 px-2.5 py-1.5 rounded-lg">${escapeHtml(item.note)}</p>` : ''}
-              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 text-xs">
-                <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700 font-semibold'}">
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400' : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold'}">
                   ${item.done ? '⭐ 已造訪過' : '🚩 標記已去過'}
                 </button>
                 <div class="flex gap-2 text-slate-400">
-                  <button onclick='openFormModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="hover:text-blue-600">編輯</button>
-                  <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600">刪除</button>
+                  <button onclick='openFormModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="hover:text-blue-600 dark:hover:text-blue-400">編輯</button>
+                  <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600 dark:hover:text-rose-400">刪除</button>
                 </div>
               </div>
             </div>`;
