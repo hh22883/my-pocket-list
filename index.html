@@ -90,7 +90,7 @@
       </select>
     </div>
 
-    <!-- 清單容器（回復多欄卡片網格排版） -->
+    <!-- 清單容器（多欄卡片網格排版） -->
     <div id="listContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
   </main>
 
@@ -239,7 +239,7 @@
       </p>
 
       <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">1. GitHub Personal Access Token *</label>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">1. GitHub Personal Access Token (Classic) *</label>
         <input type="password" id="ghTokenInput" placeholder="貼上 ghp_ 開頭的金鑰（需勾選 gist 權限）"
           class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500" />
       </div>
@@ -383,27 +383,31 @@
 
     // 動態生成 PWA 圖示與 Manifest
     function setupPWA() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="260">🗂️</text></svg>`;
-      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
-      document.getElementById('appleTouchIcon').href = iconUrl;
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="260">🗂️</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+        document.getElementById('appleTouchIcon').href = iconUrl;
 
-      const manifest = {
-        name: '生活隨手記｜票券・優惠・口袋名單',
-        short_name: '生活隨手記',
-        start_url: window.location.href,
-        display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#2563eb',
-        icons: [
-          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
-          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-      document.getElementById('pwaManifest').href = URL.createObjectURL(manifestBlob);
+        const manifest = {
+          name: '生活隨手記｜票券・優惠・口袋名單',
+          short_name: '生活隨手記',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#2563eb',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('pwaManifest').href = URL.createObjectURL(manifestBlob);
 
-      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-        document.getElementById('installAppBtn').classList.add('hidden');
+        if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+          document.getElementById('installAppBtn').classList.add('hidden');
+        }
+      } catch (e) {
+        console.warn('PWA setup skipped:', e);
       }
     }
 
@@ -524,29 +528,544 @@
     async function connectCloud() {
       const token = document.getElementById('ghTokenInput').value.trim();
       let rawGistInput = document.getElementById('ghGistIdInput').value.trim();
-      // 若貼上完整 Gist 網址，自動萃取最後一段純 ID
       let gistId = rawGistInput.includes('/') ? rawGistInput.split('/').filter(Boolean).pop() : rawGistInput;
       document.getElementById('ghGistIdInput').value = gistId;
 
       const errBox = document.getElementById('cloudSetupError');
       const btn = document.getElementById('connectCloudBtn');
-// ... existing code ... -->
-          // 驗證並拉取現有 Gist
+
+      if (!token) {
+        errBox.textContent = '請輸入 GitHub Personal Access Token！';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = '連線驗證中...';
+
+      try {
+        if (!gistId) {
+          // 自動建立新的私人 Gist
+          const res = await fetch('https://api.github.com/gists', {
+            method: 'POST',
+            headers: {
+              'Authorization': `token ${token}`,
+              'Accept': 'application/vnd.github.v3+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              description: '生活隨手記雲端資料庫（私人加密同步）',
+              public: false,
+              files: {
+                [GIST_FILENAME]: {
+                  content: JSON.stringify(db, null, 2)
+                }
+              }
+            })
+          });
+          if (res.status === 401) throw new Error('驗證失敗 (401)：GitHub Token 無效或已過期，請重新產生 Classic Token。');
+          if (!res.ok) throw new Error('建立雲端資料庫失敗，請確認該 Token 有勾選 gist 權限。');
+          const data = await res.json();
+          gistId = data.id;
           localStorage.setItem(GH_TOKEN_KEY, token);
           localStorage.setItem(GH_GIST_KEY, gistId);
+          setCloudStatus('synced', '已同步雲端');
+          document.getElementById('ghGistIdInput').value = gistId;
+          document.getElementById('copyGistBtn').classList.remove('hidden');
+          document.getElementById('disconnectCloudBtn').classList.remove('hidden');
+          showToast('已自動建立私人雲端資料庫並完成連線！');
+        } else {
+          // 驗證並拉取現有 Gist
           const checkRes = await fetch(`https://api.github.com/gists/${gistId}?t=${Date.now()}`, {
             headers: {
               'Authorization': `token ${token}`,
               'Accept': 'application/vnd.github.v3+json'
             }
           });
-          if (checkRes.status === 401) throw new Error('驗證失敗 (401)：GitHub Token 無效或已過期，請重新發行一組並勾選 gist 權限。');
-          if (checkRes.status === 404) throw new Error('找不到資料庫 (404)：Gist ID 不存在，或此 Token 沒有權限存取該私人 Gist。');
+          if (checkRes.status === 401) throw new Error('驗證失敗 (401)：GitHub Token 無效或已過期，請重新發行 ghp_ 開頭的金鑰。');
+          if (checkRes.status === 404) throw new Error('找不到資料庫 (404)：請確認使用的是 ghp_ 開頭的 Classic Token（非 Fine-grained），且有勾選 gist 權限。');
           if (!checkRes.ok) throw new Error(`GitHub 連線異常 (HTTP ${checkRes.status})，請稍後再試。`);
 
+          localStorage.setItem(GH_TOKEN_KEY, token);
+          localStorage.setItem(GH_GIST_KEY, gistId);
           await pullFromCloud(false);
           closeCloudModal();
           showToast('已成功連線至雲端資料庫！');
         }
       } catch (err) {
-// ... existing code ... -->
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+        setCloudStatus('error', '連線失敗');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存並連線雲端';
+      }
+    }
+
+    function disconnectCloud() {
+      showConfirm('確定要解除此裝置的雲端綁定嗎？（雲端上的資料不會被刪除）', () => {
+        localStorage.removeItem(GH_TOKEN_KEY);
+        localStorage.removeItem(GH_GIST_KEY);
+        setCloudStatus('offline', '未連線雲端');
+        closeCloudModal();
+        showToast('已解除雲端綁定');
+      });
+    }
+
+    // 從 GitHub Gist 拉取最新資料
+    async function pullFromCloud(notify = false) {
+      const token = localStorage.getItem(GH_TOKEN_KEY);
+      const gistId = localStorage.getItem(GH_GIST_KEY);
+      if (!token || !gistId) return;
+
+      setCloudStatus('syncing', '同步中...');
+      try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}?t=${Date.now()}`, {
+          headers: {
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json'
+          }
+        });
+        if (!res.ok) throw new Error('讀取雲端失敗');
+        const data = await res.json();
+        const fileObj = data.files && data.files[GIST_FILENAME];
+        if (fileObj && fileObj.content) {
+          const parsed = JSON.parse(fileObj.content);
+          db = {
+            coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
+            promos: Array.isArray(parsed.promos) ? parsed.promos : [],
+            spots: Array.isArray(parsed.spots) ? parsed.spots : []
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          render();
+        }
+        setCloudStatus('synced', '已同步雲端');
+        if (notify) showToast('已從雲端更新最新資料！');
+      } catch (e) {
+        setCloudStatus('error', '同步失敗');
+        if (notify) showToast('雲端同步失敗，請檢查網路或 Token 設定');
+      }
+    }
+
+    // 推送資料至 GitHub Gist
+    async function saveDB() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {
+        showToast('本機快取已滿，將直接嘗試寫入雲端');
+      }
+
+      const token = localStorage.getItem(GH_TOKEN_KEY);
+      const gistId = localStorage.getItem(GH_GIST_KEY);
+      if (!token || !gistId) {
+        showToast('已暫存於本機（尚未設定雲端同步）');
+        return;
+      }
+
+      setCloudStatus('syncing', '上傳雲端...');
+      try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: {
+              [GIST_FILENAME]: {
+                content: JSON.stringify(db, null, 2)
+              }
+            }
+          })
+        });
+        if (!res.ok) throw new Error('上傳失敗');
+        setCloudStatus('synced', '已同步雲端');
+      } catch (e) {
+        setCloudStatus('error', '上傳失敗');
+        showToast('雲端上傳失敗！請檢查網路連線');
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['coupons', 'promos', 'spots'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        el.className = t === tab ? 'py-3 tab-active transition' : 'py-3 text-slate-500 dark:text-slate-400 transition';
+      });
+      render();
+    }
+
+    function getDaysDiff(dateStr) {
+      if (!dateStr) return 999;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr);
+      target.setHours(0, 0, 0, 0);
+      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    // 圖片上傳與自動壓縮
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 720;
+          let w = img.width, h = img.height;
+          if (w > MAX_WIDTH) { h = Math.round((h * MAX_WIDTH) / w); w = MAX_WIDTH; }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          currentImageBase64 = canvas.toDataURL('image/jpeg', 0.68);
+          document.getElementById('imagePreview').src = currentImageBase64;
+          document.getElementById('imagePreviewBox').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearUploadedImage() {
+      currentImageBase64 = '';
+      document.getElementById('fImageInput').value = '';
+      document.getElementById('imagePreviewBox').classList.add('hidden');
+    }
+
+    function openQrLightbox(src, title) {
+      document.getElementById('qrLightboxImg').src = src;
+      document.getElementById('qrLightboxTitle').textContent = title;
+      document.getElementById('qrLightbox').classList.remove('hidden');
+    }
+    function closeQrLightbox() { document.getElementById('qrLightbox').classList.add('hidden'); }
+
+    // 表單開關（isDuplicate = true 時複製票券資訊，但不帶入兌換序號與截圖）
+    function openFormModal(item = null, isDuplicate = false) {
+      document.getElementById('itemForm').reset();
+      clearUploadedImage();
+      document.getElementById('editId').value = (item && !isDuplicate) ? item.id : '';
+      ['coupons', 'promos', 'spots'].forEach(t => {
+        document.getElementById(`fields-${t}`).classList.toggle('hidden', t !== currentTab);
+      });
+      document.getElementById('fExpiry').required = (currentTab === 'coupons');
+      document.getElementById('fEndDate').required = (currentTab === 'promos');
+
+      const titles = { coupons: '票券兌換', promos: '限時優惠', spots: '口袋名單' };
+      const actionLabel = !item ? '新增' : (isDuplicate ? '複製新增' : '編輯');
+      document.getElementById('modalTitle').textContent = actionLabel + titles[currentTab];
+
+      if (currentTab === 'coupons') {
+        document.getElementById('fPlatform').value = 'LINE';
+        toggleCustomPlatform();
+      }
+
+      if (item) {
+        document.getElementById('fTitle').value = item.title || '';
+        document.getElementById('fNote').value = item.note || '';
+        if (currentTab === 'coupons') {
+          const savedPlat = item.platform || 'LINE';
+          if (PRESET_PLATFORMS.includes(savedPlat)) {
+            document.getElementById('fPlatform').value = savedPlat;
+            toggleCustomPlatform();
+          } else {
+            document.getElementById('fPlatform').value = '其他';
+            toggleCustomPlatform();
+            document.getElementById('fCustomPlatform').value = savedPlat === '其他' ? '' : savedPlat;
+          }
+          document.getElementById('fExpiry').value = item.expiry || '';
+
+          if (!isDuplicate) {
+            document.getElementById('fCode').value = item.code || '';
+            if (item.image) {
+              currentImageBase64 = item.image;
+              document.getElementById('imagePreview').src = item.image;
+              document.getElementById('imagePreviewBox').classList.remove('hidden');
+            }
+          }
+        } else if (currentTab === 'promos') {
+          document.getElementById('fStartDate').value = item.startDate || '';
+          document.getElementById('fEndDate').value = item.endDate || '';
+          document.getElementById('fPromoDetail').value = item.promoDetail || '';
+        } else if (currentTab === 'spots') {
+          document.getElementById('fCategory').value = item.category || '美食餐廳';
+          document.getElementById('fArea').value = item.area || '';
+          document.getElementById('fMapUrl').value = item.mapUrl || '';
+        }
+      }
+      document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    function duplicateItem(item) {
+      openFormModal(item, true);
+      showToast('已複製票券基本資料，請輸入新的序號或上傳新截圖');
+    }
+
+    function closeFormModal() { document.getElementById('formModal').classList.add('hidden'); }
+
+    async function saveItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('editId').value || Date.now().toString();
+      const existing = db[currentTab].find(x => x.id === id);
+      const base = {
+        id,
+        title: document.getElementById('fTitle').value.trim(),
+        note: document.getElementById('fNote').value.trim(),
+        done: existing ? existing.done : false,
+        createdAt: existing ? existing.createdAt : Date.now()
+      };
+
+      if (currentTab === 'coupons') {
+        const selectedPlatform = document.getElementById('fPlatform').value;
+        const customPlatform = document.getElementById('fCustomPlatform').value.trim();
+        const finalPlatform = selectedPlatform === '其他' ? (customPlatform || '其他') : selectedPlatform;
+
+        Object.assign(base, {
+          platform: finalPlatform,
+          expiry: document.getElementById('fExpiry').value,
+          code: document.getElementById('fCode').value.trim(),
+          image: currentImageBase64
+        });
+      } else if (currentTab === 'promos') {
+        Object.assign(base, {
+          startDate: document.getElementById('fStartDate').value,
+          endDate: document.getElementById('fEndDate').value,
+          promoDetail: document.getElementById('fPromoDetail').value.trim()
+        });
+      } else if (currentTab === 'spots') {
+        Object.assign(base, {
+          category: document.getElementById('fCategory').value,
+          area: document.getElementById('fArea').value.trim(),
+          mapUrl: document.getElementById('fMapUrl').value.trim()
+        });
+      }
+
+      if (existing) {
+        const idx = db[currentTab].findIndex(x => x.id === id);
+        db[currentTab][idx] = base;
+      } else {
+        db[currentTab].unshift(base);
+      }
+      closeFormModal();
+      render();
+      await saveDB();
+    }
+
+    async function toggleDone(id) {
+      const item = db[currentTab].find(x => x.id === id);
+      if (item) {
+        item.done = !item.done;
+        render();
+        await saveDB();
+      }
+    }
+
+    function deleteItem(id) {
+      showConfirm('確定要刪除這筆紀錄嗎？（雲端資料將同步移除）', async () => {
+        db[currentTab] = db[currentTab].filter(x => x.id !== id);
+        render();
+        await saveDB();
+        showToast('已刪除並同步至雲端');
+      });
+    }
+
+    function copyCode(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('已複製兌換碼：' + text);
+    }
+
+    function render() {
+      // 計算即將到期票券（7天內）
+      const urgentCoupons = db.coupons.filter(c => !c.done && getDaysDiff(c.expiry) <= 7 && getDaysDiff(c.expiry) >= 0);
+      const badge = document.getElementById('badge-coupons');
+      const banner = document.getElementById('urgentBanner');
+      if (urgentCoupons.length > 0) {
+        badge.textContent = urgentCoupons.length;
+        badge.classList.remove('hidden');
+        banner.classList.remove('hidden');
+        document.getElementById('urgentText').textContent = `⚠️ 您有 ${urgentCoupons.length} 張票券將在 7 天內到期！`;
+      } else {
+        badge.classList.add('hidden');
+        banner.classList.add('hidden');
+      }
+
+      const keyword = document.getElementById('searchInput').value.toLowerCase();
+      const filter = document.getElementById('filterSelect').value;
+      let items = [...db[currentTab]];
+
+      if (currentTab === 'coupons') items.sort((a, b) => new Date(a.expiry) - new Date(b.expiry));
+      if (currentTab === 'promos') items.sort((a, b) => new Date(a.endDate) - new Date(b.endDate));
+
+      items = items.filter(item => {
+        if (filter === 'active' && item.done) return false;
+        if (filter === 'done' && !item.done) return false;
+        if (keyword) {
+          const blob = JSON.stringify(item).toLowerCase();
+          if (!blob.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('listContainer');
+      if (items.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 dark:text-slate-500 text-sm">目前沒有符合條件的紀錄，點擊右下角「＋」新增吧！</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const serializedItem = JSON.stringify(item).replace(/'/g, "&#39;");
+
+        if (currentTab === 'coupons') {
+          const days = getDaysDiff(item.expiry);
+          let statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">剩 ${days} 天</span>`;
+          if (item.done) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">已兌換</span>`;
+          else if (days < 0) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500">已過期</span>`;
+          else if (days === 0) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold">今天到期</span>`;
+          else if (days <= 7) statusTag = `<span class="text-xs px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-400 font-bold">剩 ${days} 天</span>`;
+
+          const isUrgentCard = days <= 7 && !item.done && days >= 0;
+
+          return `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border flex flex-col justify-between ${isUrgentCard ? 'border-rose-300 dark:border-rose-700' : 'border-slate-100 dark:border-slate-800'} ${item.done ? 'opacity-60' : ''}">
+              <div>
+                <div class="flex justify-between items-start gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${item.title}</span>
+                      ${statusTag}
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${item.platform ? `通路：${item.platform} ｜ ` : ''}到期日：${item.expiry}</p>
+                  </div>
+                  ${item.image ? `<img src="${item.image}" onclick="openQrLightbox('${item.image}', '${item.title.replace(/'/g, "\\'")}')" class="w-14 h-14 rounded-xl object-cover border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0" title="點擊放大掃碼" />` : ''}
+                </div>
+                ${item.code ? `
+                  <div class="mt-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 flex items-center justify-between">
+                    <code class="text-xs font-mono text-slate-700 dark:text-slate-200 truncate">${item.code}</code>
+                    <button onclick="copyCode('${item.code.replace(/'/g, "\\'")}')" class="text-xs text-blue-600 dark:text-blue-400 font-semibold ml-2 shrink-0">複製</button>
+                  </div>` : ''}
+                ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-amber-50/60 dark:bg-amber-950/30 px-2.5 py-1.5 rounded-lg">${item.note}</p>` : ''}
+              </div>
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <div class="flex gap-1.5">
+                  <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' : 'bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 font-semibold'}">
+                    ${item.done ? '↩️ 恢復未用' : '✅ 標記已用'}
+                  </button>
+                  ${item.image ? `<button onclick="openQrLightbox('${item.image}', '${item.title.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">🔍 條碼</button>` : ''}
+                </div>
+                <div class="flex gap-2.5 text-slate-400 dark:text-slate-500">
+                  <button onclick='duplicateItem(${serializedItem})' class="hover:text-emerald-600 dark:hover:text-emerald-400">複製</button>
+                  <button onclick='openFormModal(${serializedItem})' class="hover:text-blue-600 dark:hover:text-blue-400">編輯</button>
+                  <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600 dark:hover:text-rose-400">刪除</button>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        if (currentTab === 'promos') {
+          const startDiff = getDaysDiff(item.startDate);
+          const endDiff = getDaysDiff(item.endDate);
+          let badgeHtml = `<span class="text-xs px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-400 font-semibold">進行中（剩 ${endDiff} 天）</span>`;
+          if (item.done || endDiff < 0) badgeHtml = `<span class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500">已結束</span>`;
+          else if (item.startDate && startDiff > 0) badgeHtml = `<span class="text-xs px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-400">${startDiff} 天後開始</span>`;
+
+          return `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between ${item.done ? 'opacity-60' : ''}">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${item.title}</span>
+                  ${badgeHtml}
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">期間：${item.startDate || '即日起'} ～ ${item.endDate}</p>
+                ${item.promoDetail ? `<p class="text-sm text-orange-700 dark:text-orange-400 font-medium mt-1.5">🎁 ${item.promoDetail}</p>` : ''}
+                ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">${item.note}</p>` : ''}
+              </div>
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' : 'bg-orange-50 dark:bg-orange-950/70 text-orange-600 dark:text-orange-400 font-semibold'}">
+                  ${item.done ? '↩️ 恢復進行' : '✅ 標記已參加'}
+                </button>
+                <div class="flex gap-2.5 text-slate-400 dark:text-slate-500">
+                  <button onclick='openFormModal(${serializedItem})' class="hover:text-blue-600 dark:hover:text-blue-400">編輯</button>
+                  <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600 dark:hover:text-rose-400">刪除</button>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        if (currentTab === 'spots') {
+          const mapLink = item.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((item.area || '') + ' ' + item.title)}`;
+          return `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between ${item.done ? 'opacity-60' : ''}">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md mr-1.5">${item.category}</span>
+                    <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${item.title}</span>
+                  </div>
+                  <a href="${mapLink}" target="_blank" class="text-xs bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1.5 rounded-xl font-semibold shrink-0">
+                    📍 導航
+                  </a>
+                </div>
+                ${item.area ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">區域：${item.area}</p>` : ''}
+                ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">${item.note}</p>` : ''}
+              </div>
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' : 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 font-semibold'}">
+                  ${item.done ? '⭐ 已造訪過' : '🚩 標記已去過'}
+                </button>
+                <div class="flex gap-2.5 text-slate-400 dark:text-slate-500">
+                  <button onclick='openFormModal(${serializedItem})' class="hover:text-blue-600 dark:hover:text-blue-400">編輯</button>
+                  <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600 dark:hover:text-rose-400">刪除</button>
+                </div>
+              </div>
+            </div>`;
+        }
+      }).join('');
+    }
+
+    // 備份匯出與匯入
+    function exportData() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `生活隨手記備份_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function(ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.coupons && parsed.promos && parsed.spots) {
+            db = parsed;
+            render();
+            await saveDB();
+            closeCloudModal();
+            showToast('資料還原並同步至雲端成功！');
+          } else {
+            showToast('備份檔格式不正確。');
+          }
+        } catch {
+          showToast('無法讀取此檔案，請確認是否為正確的 JSON 備份檔。');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // 確保 DOM 載入完成後再初始化執行
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
