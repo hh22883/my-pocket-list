@@ -712,19 +712,12 @@
       document.getElementById('imagePreviewBox').classList.add('hidden');
     }
 
-    function openQrLightbox(src, title) {
-      document.getElementById('qrLightboxImg').src = src;
-      document.getElementById('qrLightboxTitle').textContent = title;
-      document.getElementById('qrLightbox').classList.remove('hidden');
-    }
-    function closeQrLightbox() { document.getElementById('qrLightbox').classList.add('hidden'); }
-
-    // 表單開關
-    function openFormModal(item = null) {
+    // 表單開關（支援編輯現有項目或複製預填）
+    function openFormModal(item = null, isDuplicate = false) {
       document.getElementById('itemForm').reset();
       clearUploadedImage();
       document.getElementById('customPlatformBox').classList.add('hidden');
-      document.getElementById('editId').value = item ? item.id : '';
+      document.getElementById('editId').value = (item && !isDuplicate) ? item.id : '';
       ['coupons', 'promos', 'spots'].forEach(t => {
         document.getElementById(`fields-${t}`).classList.toggle('hidden', t !== currentTab);
       });
@@ -732,7 +725,8 @@
       document.getElementById('fEndDate').required = (currentTab === 'promos');
 
       const titles = { coupons: '票券兌換', promos: '限時優惠', spots: '口袋名單' };
-      document.getElementById('modalTitle').textContent = (item ? '編輯' : '新增') + titles[currentTab];
+      const actionLabel = !item ? '新增' : (isDuplicate ? '複製新增' : '編輯');
+      document.getElementById('modalTitle').textContent = actionLabel + titles[currentTab];
 
       if (item) {
         document.getElementById('fTitle').value = item.title || '';
@@ -764,6 +758,12 @@
         }
       }
       document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    // 複製現有票券並開啟新增視窗
+    function duplicateItem(item) {
+      openFormModal(item, true);
+      showToast('已帶入票券資料，修改後儲存即可新增');
     }
 
     function closeFormModal() { document.getElementById('formModal').classList.add('hidden'); }
@@ -942,6 +942,7 @@
                   ${item.image ? `<button onclick="openQrLightbox('${item.image}', '${escapeHtml(item.title)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">🔍 放大條碼</button>` : ''}
                 </div>
                 <div class="flex gap-2 text-slate-400">
+                  <button onclick='duplicateItem(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="hover:text-emerald-600 dark:hover:text-emerald-400">複製</button>
                   <button onclick='openFormModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="hover:text-blue-600 dark:hover:text-blue-400">編輯</button>
                   <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600 dark:hover:text-rose-400">刪除</button>
                 </div>
