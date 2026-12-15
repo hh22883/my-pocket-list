@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>生活隨手記｜雲端同步版</title>
+  <!-- PWA 手機桌面安裝與全螢幕設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="生活隨手記" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#2563eb" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" />
+  <link id="pwaManifest" rel="manifest" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -20,6 +28,10 @@
         <h1 class="font-bold text-lg tracking-tight text-slate-900">生活隨手記</h1>
       </div>
       <div class="flex items-center gap-1.5">
+        <!-- 安裝至手機桌面按鈕 -->
+        <button onclick="openInstallModal()" id="installAppBtn" title="安裝到手機桌面" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center gap-1 transition">
+          <span>📲</span><span class="hidden sm:inline">安裝 App</span>
+        </button>
         <!-- 雲端同步狀態與設定按鈕 -->
         <button onclick="openCloudModal()" id="cloudBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
           <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
@@ -250,6 +262,42 @@
     </div>
   </div>
 
+  <!-- 手機安裝桌面捷徑引導彈窗 -->
+  <div id="installModal" class="fixed inset-0 bg-black/50 z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg">📲 安裝至手機桌面</h3>
+        <button onclick="closeInstallModal()" class="text-slate-400 text-xl">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        將此網頁加入手機主畫面後，就能像一般 App 一樣點擊圖示全螢幕開啟，不用每次打開瀏覽器找網址！
+      </p>
+
+      <!-- Android / Chrome 原生一鍵安裝區塊 -->
+      <div id="nativeInstallBox" class="hidden">
+        <button onclick="triggerNativeInstall()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow">
+          ✨ 立即安裝應用程式到桌面
+        </button>
+      </div>
+
+      <!-- 手動操作步驟說明（iPhone Safari 與通用教學） -->
+      <div class="bg-slate-50 rounded-xl p-3.5 space-y-2.5 text-xs text-slate-700">
+        <div>
+          <p class="font-bold text-slate-900 mb-0.5">🍎 iPhone（請務必使用 Safari 開啟）：</p>
+          <p>1. 點擊螢幕最下方中間的 <strong>「分享」圖示（方框向上箭頭 ⬆️）</strong></p>
+          <p>2. 往下滑動選單，點擊 <strong>「加入主畫面」</strong></p>
+          <p>3. 點擊右上角 <strong>「新增」</strong> 即可在桌面看到圖示</p>
+        </div>
+        <div class="pt-2 border-t border-slate-200">
+          <p class="font-bold text-slate-900 mb-0.5">🤖 Android（使用 Chrome 開啟）：</p>
+          <p>點擊右上角 <strong>「⋮ 三個點選單」</strong> → 選擇 <strong>「加到主畫面」</strong> 或 <strong>「安裝應用程式」</strong></p>
+        </div>
+      </div>
+
+      <button onclick="closeInstallModal()" class="w-full py-2.5 rounded-xl border border-slate-200 text-sm text-slate-600 font-medium">我知道了</button>
+    </div>
+  </div>
+
   <!-- 自訂通知與確認彈窗 -->
   <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs px-4 py-2.5 rounded-full shadow-lg z-50 hidden transition-opacity"></div>
 
@@ -272,7 +320,55 @@
 
     let currentTab = 'coupons';
     let currentImageBase64 = '';
+    let deferredPrompt = null;
     let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { coupons: [], promos: [], spots: [] };
+
+    // 動態生成 PWA 圖示與 Manifest（維持單一檔案免額外上傳圖片）
+    function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="260">🗂️</text></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+      document.getElementById('appleTouchIcon').href = iconUrl;
+
+      const manifest = {
+        name: '生活隨手記｜票券・優惠・口袋名單',
+        short_name: '生活隨手記',
+        start_url: window.location.href,
+        display: 'standalone',
+        background_color: '#f8fafc',
+        theme_color: '#2563eb',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      document.getElementById('pwaManifest').href = URL.createObjectURL(manifestBlob);
+
+      // 若已從桌面 App 模式開啟，自動隱藏安裝提示按鈕
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        document.getElementById('installAppBtn').classList.add('hidden');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('nativeInstallBox').classList.remove('hidden');
+    });
+
+    function openInstallModal() { document.getElementById('installModal').classList.remove('hidden'); }
+    function closeInstallModal() { document.getElementById('installModal').classList.add('hidden'); }
+
+    async function triggerNativeInstall() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('正在安裝到手機桌面...');
+        closeInstallModal();
+      }
+      deferredPrompt = null;
+    }
 
     // 自訂 Toast 提示
     let toastTimer = null;
@@ -327,6 +423,7 @@
 
     // 初始化
     async function init() {
+      setupPWA();
       render();
       const token = localStorage.getItem(GH_TOKEN_KEY);
       const gistId = localStorage.getItem(GH_GIST_KEY);
