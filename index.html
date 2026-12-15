@@ -34,9 +34,10 @@
         <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">生活隨手記</h1>
       </div>
       <div class="flex items-center gap-1.5">
-        <!-- 深色 / 淺色主題切換按鈕 -->
-        <button onclick="toggleTheme()" id="themeToggleBtn" title="切換深色/淺色主題" class="p-2 rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm transition">
-          🌙
+        <!-- 深色 / 淺色主題隨時切換按鈕 -->
+        <button onclick="toggleTheme()" id="themeToggleBtn" title="隨時切換亮色/暗色主題" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1 transition">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">暗色</span>
         </button>
         <!-- 安裝至手機桌面按鈕 -->
         <button onclick="openInstallModal()" id="installAppBtn" title="安裝到手機桌面" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 flex items-center gap-1 transition">
@@ -50,10 +51,6 @@
         <!-- 手動重新拉取雲端資料 -->
         <button onclick="pullFromCloud(true)" id="refreshBtn" title="立即從雲端同步" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm hidden">
           🔄
-        </button>
-        <!-- 本機備份還原 -->
-        <button onclick="openBackupModal()" title="本機備份與還原" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm">
-          💾
         </button>
       </div>
     </div>
@@ -266,22 +263,18 @@
           解除此裝置的雲端綁定
         </button>
       </div>
-    </div>
-  </div>
 
-  <!-- 備份還原彈窗 -->
-  <div id="backupModal" class="fixed inset-0 bg-black/60 z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-2xl p-5 space-y-3">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg text-slate-900 dark:text-white">💾 本機備份與匯入</h3>
-        <button onclick="closeBackupModal()" class="text-slate-400 text-xl">✕</button>
+      <!-- 進階資料匯出（整合原備份功能） -->
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <span>進階備份（JSON 檔案）</span>
+        <div class="flex gap-3">
+          <button type="button" onclick="exportData()" class="text-blue-600 dark:text-blue-400 hover:underline">⬇️ 匯出備份</button>
+          <label class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+            ⬆️ 匯入還原
+            <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+          </label>
+        </div>
       </div>
-      <p class="text-xs text-slate-500 dark:text-slate-400">除了雲端同步外，您也可以隨時下載 JSON 檔案留存本機備份。</p>
-      <button onclick="exportData()" class="w-full py-2.5 bg-slate-800 dark:bg-slate-700 text-white rounded-xl text-sm font-medium">⬇️ 下載 JSON 備份檔</button>
-      <label class="block w-full py-2.5 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-xl text-sm font-medium text-center cursor-pointer">
-        ⬆️ 匯入 JSON 備份還原（並同步至雲端）
-        <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
-      </label>
     </div>
   </div>
 
@@ -358,10 +351,15 @@
 
     function applyTheme(isDark) {
       document.documentElement.classList.toggle('dark', isDark);
+      const iconEl = document.getElementById('themeIcon');
+      const labelEl = document.getElementById('themeLabel');
       const btn = document.getElementById('themeToggleBtn');
+      if (iconEl && labelEl) {
+        iconEl.textContent = isDark ? '☀️' : '🌙';
+        labelEl.textContent = isDark ? '亮色' : '暗色';
+      }
       if (btn) {
-        btn.textContent = isDark ? '☀️' : '🌙';
-        btn.title = isDark ? '切換為淺色主題' : '切換為黑色主題';
+        btn.title = isDark ? '目前為暗色模式，點擊切換為亮色' : '目前為亮色模式，點擊切換為暗色';
       }
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.content = isDark ? '#0f172a' : '#2563eb';
@@ -1013,8 +1011,6 @@
     }
 
     // 備份匯出與匯入
-    function openBackupModal() { document.getElementById('backupModal').classList.remove('hidden'); }
-    function closeBackupModal() { document.getElementById('backupModal').classList.add('hidden'); }
     function exportData() {
       const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -1033,7 +1029,7 @@
           if (parsed.coupons && parsed.promos && parsed.spots) {
             db = parsed;
             render();
-            closeBackupModal();
+            closeCloudModal();
             showToast('資料還原成功，正在同步至雲端...');
             await saveAndSyncDB();
           } else {
