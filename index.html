@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>生活隨手記：票券、優惠與口袋名單</title>
+    <!-- PWA 友善設定：加入主畫面圖示與狀態列設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#f8fafc">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隱藏捲軸但保持可滑動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 底部安全區域適配 (iOS Home Indicator) */
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom, 1rem);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-100 selection:text-brand-700 pb-24 md:pb-12">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="bookmark-check" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight text-slate-900">生活隨手記</h1>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">票券到期提醒・優惠追蹤・路過口袋名單</p>
+                </div>
+            </div>
+
+            <!-- 桌面版分頁切換 -->
+            <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchTab('coupons')" id="desk-tab-coupons" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+                    <span>🎫 票券兌換</span>
+                    <span id="desk-badge-coupons" class="text-xs px-1.5 py-0.5 rounded-full bg-white text-slate-700 shadow-sm">0</span>
+                </button>
+                <button onclick="switchTab('promos')" id="desk-tab-promos" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+                    <span>🔥 限時優惠</span>
+                    <span id="desk-badge-promos" class="text-xs px-1.5 py-0.5 rounded-full bg-white text-slate-700 shadow-sm">0</span>
+                </button>
+                <button onclick="switchTab('wishlist')" id="desk-tab-wishlist" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+                    <span>🍴 口袋名單</span>
+                    <span id="desk-badge-wishlist" class="text-xs px-1.5 py-0.5 rounded-full bg-white text-slate-700 shadow-sm">0</span>
+                </button>
+            </nav>
+
+            <!-- 右側工具按鈕：備份/還原 -->
+            <div class="flex items-center gap-1.5">
+                <button onclick="openDataModal()" class="p-2.5 text-slate-600 hover:text-brand-600 hover:bg-slate-100 rounded-xl transition-colors flex items-center gap-1.5 text-sm font-medium" title="備份與還原資料">
+                    <i data-lucide="database-backup" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">備份還原</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-4xl mx-auto px-4 pt-4 sm:pt-6">
+
+        <!-- 全域即將過期提醒橫幅 (動態顯示) -->
+        <div id="urgent-banner" class="hidden mb-5 bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-200 rounded-2xl p-3.5 sm:p-4 shadow-sm flex items-start sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+                <div class="p-2 bg-rose-100 text-rose-600 rounded-xl shrink-0 mt-0.5 sm:mt-0">
+                    <i data-lucide="alarm-clock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-rose-900" id="urgent-banner-title">有票券即將過期！</h2>
+                    <p class="text-xs text-rose-700 mt-0.5" id="urgent-banner-desc">請盡快前往兌換以免權益受損。</p>
+                </div>
+            </div>
+            <button onclick="switchTab('coupons'); setCouponFilter('unused');" class="shrink-0 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl transition-colors shadow-sm">
+                立即查看
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 分頁 1：票券與兌換券管理 (Coupons)          -->
+        <!-- ========================================== -->
+        <section id="view-coupons" class="space-y-4">
+            <!-- 頂部操作與篩選列 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                    <button onclick="setCouponFilter('unused')" data-filter="unused" class="coupon-filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap">未使用</button>
+                    <button onclick="setCouponFilter('used')" data-filter="used" class="coupon-filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap">已兌換</button>
+                    <button onclick="setCouponFilter('expired')" data-filter="expired" class="coupon-filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap">已過期</button>
+                    <button onclick="setCouponFilter('all')" data-filter="all" class="coupon-filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap">全部</button>
+                </div>
+                <button onclick="openCouponModal()" class="w-full sm:w-auto bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-medium text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>新增票券</span>
+                </button>
+            </div>
+
+            <!-- 票券卡片列表 -->
+            <div id="coupons-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <!-- 由 JS 動態渲染 -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 分頁 2：限時優惠活動 (Promotions)           -->
+        <!-- ========================================== -->
+        <section id="view-promos" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                    <button onclick="setPromoFilter('active')" data-filter="active" class="promo-filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap">進行中</button>
+                    <button onclick="setPromoFilter('upcoming')" data-filter="upcoming" class="promo-filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap">尚未開始</button>
+                    <button onclick="setPromoFilter('ended')" data-filter="ended" class="promo-filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap">已結束</button>
+                    <button onclick="setPromoFilter('all')" data-filter="all" class="promo-filter-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all whitespace-nowrap">全部</button>
+                </div>
+                <button onclick="openPromoModal()" class="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white font-medium text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>新增優惠活動</span>
+                </button>
+            </div>
+
+            <!-- 優惠卡片列表 -->
+            <div id="promos-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <!-- 由 JS 動態渲染 -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 分頁 3：路過口袋名單 (Wishlist)             -->
+        <!-- ========================================== -->
+        <section id="view-wishlist" class="hidden space-y-4">
+            <!-- 搜尋與新增列 -->
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="wishlist-search" oninput="renderWishlist()" placeholder="搜尋店名、區域 (如: 南區、復興路) 或推薦餐點..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all">
+                </div>
+                <button onclick="openWishlistModal()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-medium text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>新增口袋名單</span>
+                </button>
+            </div>
+
+            <!-- 類別與狀態篩選列 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                    <button onclick="setWishlistCatFilter('all')" data-cat="all" class="wish-cat-btn px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap">全部類別</button>
+                    <button onclick="setWishlistCatFilter('美食小吃')" data-cat="美食小吃" class="wish-cat-btn px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap">🍜 美食小吃</button>
+                    <button onclick="setWishlistCatFilter('飲料咖啡')" data-cat="飲料咖啡" class="wish-cat-btn px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap">🧋 飲料咖啡</button>
+                    <button onclick="setWishlistCatFilter('餐廳聚餐')" data-cat="餐廳聚餐" class="wish-cat-btn px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap">🍽️ 餐廳聚餐</button>
+                    <button onclick="setWishlistCatFilter('生活購物')" data-cat="生活購物" class="wish-cat-btn px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap">🛍️ 生活購物</button>
+                    <button onclick="setWishlistCatFilter('其他')" data-cat="其他" class="wish-cat-btn px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap">✨ 其他</button>
+                </div>
+
+                <div class="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-xs">
+                    <button onclick="setWishlistStatusFilter('all')" data-status="all" class="wish-status-btn px-2.5 py-1 rounded-md font-medium transition-all">全部</button>
+                    <button onclick="setWishlistStatusFilter('unvisited')" data-status="unvisited" class="wish-status-btn px-2.5 py-1 rounded-md font-medium transition-all">未造訪</button>
+                    <button onclick="setWishlistStatusFilter('visited')" data-status="visited" class="wish-status-btn px-2.5 py-1 rounded-md font-medium transition-all">已踩點</button>
+                </div>
+            </div>
+
+            <!-- 口袋名單卡片列表 -->
+            <div id="wishlist-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <!-- 由 JS 動態渲染 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 手機版底部固定導覽列 -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.03)]">
+        <div class="grid grid-cols-3 h-16">
+            <button onclick="switchTab('coupons')" id="mob-tab-coupons" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-slate-500 transition-colors relative">
+                <div class="relative">
+                    <i data-lucide="ticket" class="w-5 h-5"></i>
+                    <span id="mob-badge-coupons" class="hidden absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+                </div>
+                <span class="text-[11px] font-medium">票券兌換</span>
+            </button>
+            <button onclick="switchTab('promos')" id="mob-tab-promos" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-slate-500 transition-colors relative">
+                <div class="relative">
+                    <i data-lucide="flame" class="w-5 h-5"></i>
+                    <span id="mob-badge-promos" class="hidden absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+                </div>
+                <span class="text-[11px] font-medium">限時優惠</span>
+            </button>
+            <button onclick="switchTab('wishlist')" id="mob-tab-wishlist" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-slate-500 transition-colors relative">
+                <div class="relative">
+                    <i data-lucide="map-pin" class="w-5 h-5"></i>
+                </div>
+                <span class="text-[11px] font-medium">口袋名單</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- 彈窗 1：新增 / 編輯票券 Modal                -->
+    <!-- ========================================== -->
+    <div id="modal-coupon" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden animate-slide-up">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-800" id="modal-coupon-title">新增票券 / 兌換券</h3>
+                <button onclick="closeModal('modal-coupon')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-coupon" onsubmit="saveCoupon(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="coupon-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">票券名稱 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="coupon-name" required placeholder="例如：7-11 大杯拿鐵兌換券" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">來源平台</label>
+                        <select id="coupon-platform" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            <option value="LINE禮物">LINE禮物</option>
+                            <option value="超商App">超商App (7-11/全家)</option>
+                            <option value="蝦皮/網購">蝦皮 / 網購</option>
+                            <option value="百貨/餐飲App">百貨 / 餐飲App</option>
+                            <option value="信用卡/點數">信用卡 / 點數兌換</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">到期日 <span class="text-rose-500">*</span></label>
+                        <input type="date" id="coupon-expiry" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">兌換碼 / 序號 (選填，支援一鍵複製)</label>
+                    <input type="text" id="coupon-code" placeholder="例如：GIFT2026888 或條碼編號" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">備註說明 (選填)</label>
+                    <textarea id="coupon-note" rows="2" placeholder="例如：限指定門市使用、需搭配消費..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"></textarea>
+                </div>
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeModal('modal-coupon')" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm rounded-xl transition-colors">取消</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors">儲存票券</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 彈窗 2：新增 / 編輯優惠活動 Modal            -->
+    <!-- ========================================== -->
+    <div id="modal-promo" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-800" id="modal-promo-title">新增限時優惠活動</h3>
+                <button onclick="closeModal('modal-promo')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-promo" onsubmit="savePromo(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="promo-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">店家 / 品牌名稱 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="promo-store" required placeholder="例如：星巴克、壽司郎、全聯" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">優惠內容 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="promo-offer" required placeholder="例如：全品項買一送一、滿500折100" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">開始日期 <span class="text-rose-500">*</span></label>
+                        <input type="date" id="promo-start" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">結束日期 <span class="text-rose-500">*</span></label>
+                        <input type="date" id="promo-end" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">地點 / 分店 / 條件備註 (選填)</label>
+                    <textarea id="promo-note" rows="2" placeholder="例如：限平日 11:00-14:00、台中高鐵店適用..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"></textarea>
+                </div>
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeModal('modal-promo')" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm rounded-xl transition-colors">取消</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 bg-orange-600 hover:bg-orange-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors">儲存活動</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 彈窗 3：新增 / 編輯口袋名單 Modal            -->
+    <!-- ========================================== -->
+    <div id="modal-wishlist" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-800" id="modal-wishlist-title">新增口袋名單</h3>
+                <button onclick="closeModal('modal-wishlist')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-wishlist" onsubmit="saveWishlist(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="wish-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">店家名稱 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="wish-name" required placeholder="例如：阿婆古早味蛋餅、一沐日" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">類別標籤</label>
+                        <select id="wish-category" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                            <option value="美食小吃">🍜 美食小吃</option>
+                            <option value="飲料咖啡">🧋 飲料咖啡</option>
+                            <option value="餐廳聚餐">🍽️ 餐廳聚餐</option>
+                            <option value="生活購物">🛍️ 生活購物</option>
+                            <option value="其他">✨ 其他</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">區域 / 路名</label>
+                        <input type="text" id="wish-area" placeholder="例如：台中南區 復興路" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">推薦必點 / 筆記</label>
+                    <textarea id="wish-note" rows="2" placeholder="例如：粉漿蛋餅加辣、油條奶茶必點、下午三點才開..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Google Maps 連結 (選填，留空將自動產生搜尋連結)</label>
+                    <input type="url" id="wish-map" placeholder="https://maps.app.goo.gl/..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                </div>
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeModal('modal-wishlist')" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm rounded-xl transition-colors">取消</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors">加入名單</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 彈窗 4：已踩點評價 Modal                     -->
+    <!-- ========================================== -->
+    <div id="modal-checkin" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-800">踩點打卡與評價</h3>
+                <button onclick="closeModal('modal-checkin')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-checkin" onsubmit="saveCheckin(event)" class="p-5 space-y-4">
+                <input type="hidden" id="checkin-id">
+                <p class="text-sm text-slate-600">造訪了 <span id="checkin-store-name" class="font-bold text-slate-900"></span>！給它幾顆星呢？</p>
+                
+                <!-- 星級評分按鈕 -->
+                <div class="flex items-center justify-center gap-2 py-2" id="star-selector">
+                    <button type="button" onclick="setRating(1)" class="star-btn p-1 text-slate-300 hover:scale-110 transition-transform" data-val="1"><i data-lucide="star" class="w-8 h-8 fill-current"></i></button>
+                    <button type="button" onclick="setRating(2)" class="star-btn p-1 text-slate-300 hover:scale-110 transition-transform" data-val="2"><i data-lucide="star" class="w-8 h-8 fill-current"></i></button>
+                    <button type="button" onclick="setRating(3)" class="star-btn p-1 text-slate-300 hover:scale-110 transition-transform" data-val="3"><i data-lucide="star" class="w-8 h-8 fill-current"></i></button>
+                    <button type="button" onclick="setRating(4)" class="star-btn p-1 text-slate-300 hover:scale-110 transition-transform" data-val="4"><i data-lucide="star" class="w-8 h-8 fill-current"></i></button>
+                    <button type="button" onclick="setRating(5)" class="star-btn p-1 text-slate-300 hover:scale-110 transition-transform" data-val="5"><i data-lucide="star" class="w-8 h-8 fill-current"></i></button>
+                </div>
+                <input type="hidden" id="checkin-rating" value="5">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">食記 / 心得補充</label>
+                    <textarea id="checkin-review" rows="3" placeholder="味道如何？下次還會再來嗎？" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"></textarea>
+                </div>
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeModal('modal-checkin')" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm rounded-xl transition-colors">取消</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors">完成打卡</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 彈窗 5：資料備份與還原 Modal                 -->
+    <!-- ========================================== -->
+    <div id="modal-data" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-800">資料備份與跨裝置轉移</h3>
+                <button onclick="closeModal('modal-data')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="bg-brand-50/70 border border-brand-100 rounded-xl p-3.5 text-xs text-slate-600 leading-relaxed">
+                    <p class="font-semibold text-brand-800 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-brand-600"></i>
+                        純本地儲存設計，隱私安全不外洩
+                    </p>
+                    所有資料皆儲存在您目前使用的瀏覽器中。若要更換手機、電腦，或擔心清除瀏覽器快取遺失資料，請定期匯出 JSON 備份檔。
+                </div>
+
+                <div class="space-y-2.5">
+                    <button onclick="exportData()" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>匯出備份檔案 (.json)</span>
+                    </button>
+
+                    <label class="w-full py-3 px-4 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-sm rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>匯入還原備份 (.json)</span>
+                        <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
+                    </label>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <button onclick="resetDemoData()" class="text-xs text-slate-500 hover:text-brand-600 underline">載入範例資料</button>
+                    <button onclick="confirmClearAll()" class="text-xs text-rose-500 hover:text-rose-700 font-medium">清空所有資料</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 自訂確認對話框 (取代原生 confirm)            -->
+    <!-- ========================================== -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-2xl shadow-xl p-5 space-y-4">
+            <h4 class="font-bold text-base text-slate-900" id="confirm-title">確認操作</h4>
+            <p class="text-sm text-slate-600" id="confirm-msg">確定要執行此操作嗎？</p>
+            <div class="flex gap-2.5 pt-1">
+                <button onclick="closeModal('modal-confirm')" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm rounded-xl">取消</button>
+                <button id="confirm-ok-btn" class="flex-1 py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white font-medium text-sm rounded-xl">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- Toast 輕量提示訊息                           -->
+    <!-- ========================================== -->
+    <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div class="bg-slate-800/95 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-msg">操作成功</span>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 核心 JavaScript 邏輯                       -->
+    <!-- ========================================== -->
+    <script>
+        // --- 狀態管理 ---
+        const STORAGE_KEY = 'life_pocket_notes_v1';
+        let appData = {
+            coupons: [],
+            promos: [],
+            wishlist: []
+        };
+
+        let currentTab = 'coupons';
+        let couponFilter = 'unused';
+        let promoFilter = 'active';
+        let wishlistCatFilter = 'all';
+        let wishlistStatusFilter = 'all';
+
+        // --- 日期工具函式 ---
+        function getTodayStr(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 計算目標日期與今天的相差天數 (正數代表未來，0代表今天，負數代表已過期)
+        function getDaysDiff(targetDateStr) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const [y, m, d] = targetDateStr.split('-').map(Number);
+            const target = new Date(y, m - 1, d);
+            target.setHours(0, 0, 0, 0);
+            const diffTime = target.getTime() - today.getTime();
+            return Math.round(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        // --- 初始化與範例資料 ---
+        function getDefaultDemoData() {
+            return {
+                coupons: [
+                    {
+                        id: 'c1',
+                        name: '7-11 大杯冰拿鐵兌換券',
+                        platform: 'LINE禮物',
+                        code: 'GIFT88992026',
+                        expiry: getTodayStr(2), // 2天後到期 (觸發紅色提醒)
+                        note: '朋友生日送的，記得去樓下超商換掉',
+                        used: false
+                    },
+                    {
+                        id: 'c2',
+                        name: '麥當勞 勁辣雞腿堡買一送一券',
+                        platform: '百貨/餐飲App',
+                        code: 'MCD2026VIP',
+                        expiry: getTodayStr(5), // 5天後到期 (觸發橘色警告)
+                        note: '需在自助點餐機掃描 App 條碼',
+                        used: false
+                    },
+                    {
+                        id: 'c3',
+                        name: '蝦皮商城 滿千折百優惠券',
+                        platform: '蝦皮/網購',
+                        code: 'SHOP100OFF',
+                        expiry: getTodayStr(14),
+                        note: '買貓砂或日用品時可用',
+                        used: false
+                    }
+                ],
+                promos: [
+                    {
+                        id: 'p1',
+                        store: '星巴克 Starbucks',
+                        offer: '數位體驗：全品項好友分享買一送一',
+                        start: getTodayStr(-1),
+                        end: getTodayStr(3),
+                        note: '限 11:00-20:00 兌換，部分特殊門市除外',
+                        joined: false
+                    },
+                    {
+                        id: 'p2',
+                        store: '壽司郎',
+                        offer: '鮪魚極上赤身 40元限時特賣',
+                        start: getTodayStr(2), // 2天後開始
+                        end: getTodayStr(9),
+                        note: '週末約家人一起去吃，記得先用 App 預約',
+                        joined: false
+                    }
+                ],
+                wishlist: [
+                    {
+                        id: 'w1',
+                        name: '忠孝路老牌紅燒牛肉麵',
+                        category: '美食小吃',
+                        area: '台中南區 忠孝夜市',
+                        note: '經過看到排隊人超多！網友推薦半筋半肉麵加酸菜',
+                        mapUrl: '',
+                        visited: false,
+                        rating: 0,
+                        review: ''
+                    },
+                    {
+                        id: 'w2',
+                        name: '一沐日 逮丸奶茶',
+                        category: '飲料咖啡',
+                        area: '台中南區 復興路',
+                        note: '草仔粿加粉粿雙重口感，下次路過一定要買微糖少冰',
+                        mapUrl: '',
+                        visited: true,
+                        rating: 5,
+                        review: '草仔粿真的很特別又Q，完全不雷！'
+                    }
+                ]
+            };
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    appData = JSON.parse(raw);
+                } else {
+                    appData = getDefaultDemoData();
+                    saveData();
+                }
+            } catch (e) {
+                console.error('讀取資料失敗:', e);
+                appData = getDefaultDemoData();
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                updateBadgesAndBanner();
+            } catch (e) {
+                showToast('儲存失敗，可能是瀏覽器空間不足');
+            }
+        }
+
+        // --- 更新頂部警示橫幅與計數標籤 ---
+        function updateBadgesAndBanner() {
+            // 計算未過期且未使用的票券
+            let unusedCount = 0;
+            let urgentCount = 0;
+            let urgentNames = [];
+
+            appData.coupons.forEach(c => {
+                const diff = getDaysDiff(c.expiry);
+                if (!c.used && diff >= 0) {
+                    unusedCount++;
+                    if (diff <= 3) {
+                        urgentCount++;
+                        urgentNames.push(`${c.name}(${diff === 0 ? '今天到期' : '剩' + diff + '天'})`);
+                    }
+                }
+            });
+
+            // 計算進行中的優惠
+            let activePromoCount = 0;
+            appData.promos.forEach(p => {
+                const startDiff = getDaysDiff(p.start);
+                const endDiff = getDaysDiff(p.end);
+                if (!p.joined && startDiff <= 0 && endDiff >= 0) {
+                    activePromoCount++;
+                }
+            });
+
+            // 更新桌面版數字
+            document.getElementById('desk-badge-coupons').textContent = unusedCount;
+            document.getElementById('desk-badge-promos').textContent = activePromoCount;
+            document.getElementById('desk-badge-wishlist').textContent = appData.wishlist.filter(w => !w.visited).length;
+
+            // 更新手機版紅點
+            const mobCouponBadge = document.getElementById('mob-badge-coupons');
+            if (unusedCount > 0) {
+                mobCouponBadge.textContent = unusedCount;
+                mobCouponBadge.classList.remove('hidden');
+            } else {
+                mobCouponBadge.classList.add('hidden');
+            }
+
+            const mobPromoBadge = document.getElementById('mob-badge-promos');
+            if (activePromoCount > 0) {
+                mobPromoBadge.textContent = activePromoCount;
+                mobPromoBadge.classList.remove('hidden');
+            } else {
+                mobPromoBadge.classList.add('hidden');
+            }
+
+            // 更新頂部即將過期提醒橫幅
+            const banner = document.getElementById('urgent-banner');
+            if (urgentCount > 0) {
+                document.getElementById('urgent-banner-title').textContent = `提醒：您有 ${urgentCount} 張票券即將在 3 天內到期！`;
+                document.getElementById('urgent-banner-desc').textContent = urgentNames.join('、');
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // --- 分頁切換邏輯 ---
+        function switchTab(tab) {
+            currentTab = tab;
+            ['coupons', 'promos', 'wishlist'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const deskBtn = document.getElementById(`desk-tab-${t}`);
+                const mobBtn = document.getElementById(`mob-tab-${t}`);
+
+                if (t === tab) {
+                    view.classList.remove('hidden');
+                    deskBtn.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                    deskBtn.classList.remove('text-slate-600', 'hover:text-slate-900');
+                    mobBtn.classList.add('text-brand-600');
+                    mobBtn.classList.remove('text-slate-500');
+                } else {
+                    view.classList.add('hidden');
+                    deskBtn.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+                    deskBtn.classList.add('text-slate-600', 'hover:text-slate-900');
+                    mobBtn.classList.remove('text-brand-600');
+                    mobBtn.classList.add('text-slate-500');
+                }
+            });
+
+            if (tab === 'coupons') renderCoupons();
+            if (tab === 'promos') renderPromos();
+            if (tab === 'wishlist') renderWishlist();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 1. 票券與兌換券模組 (Coupons)
+        // ==========================================
+        function setCouponFilter(filter) {
+            couponFilter = filter;
+            document.querySelectorAll('.coupon-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.classList.add('bg-slate-800', 'text-white', 'shadow-xs');
+                    btn.classList.remove('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+                } else {
+                    btn.classList.remove('bg-slate-800', 'text-white', 'shadow-xs');
+                    btn.classList.add('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+                }
+            });
+            renderCoupons();
+        }
+
+        function renderCoupons() {
+            const container = document.getElementById('coupons-list');
+            // 依到期日由近到遠排序
+            const sorted = [...appData.coupons].sort((a, b) => a.expiry.localeCompare(b.expiry));
+
+            const filtered = sorted.filter(c => {
+                const diff = getDaysDiff(c.expiry);
+                const isExpired = !c.used && diff < 0;
+                if (couponFilter === 'unused') return !c.used && !isExpired;
+                if (couponFilter === 'used') return c.used;
+                if (couponFilter === 'expired') return isExpired;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="ticket" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">目前此分類沒有票券</p>
+                        <p class="text-xs text-slate-400 mt-1">點擊上方「新增票券」把散落各處的兌換券集中管理吧！</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(c => {
+                const diff = getDaysDiff(c.expiry);
+                let badgeHtml = '';
+                let cardBorder = 'border-slate-200/80';
+
+                if (c.used) {
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500">已兌換</span>`;
+                } else if (diff < 0) {
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-600">已過期 ${Math.abs(diff)} 天</span>`;
+                } else if (diff <= 3) {
+                    cardBorder = 'border-rose-300 ring-1 ring-rose-100';
+                    const text = diff === 0 ? '🔥 今天到期！' : `🚨 剩 ${diff} 天到期`;
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">${text}</span>`;
+                } else if (diff <= 7) {
+                    cardBorder = 'border-amber-300';
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">⚠️ 剩 ${diff} 天</span>`;
+                } else {
+                    badgeHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">剩 ${diff} 天</span>`;
+                }
+
+                const opacityClass = (c.used || diff < 0) ? 'opacity-70 bg-slate-50/80' : 'bg-white';
+
+                return `
+                <div class="${opacityClass} rounded-2xl border ${cardBorder} p-4 shadow-xs transition-all flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-brand-50 text-brand-700">
+                                ${escapeHtml(c.platform)}
+                            </span>
+                            ${badgeHtml}
+                        </div>
+                        <h3 class="font-bold text-base text-slate-900 leading-snug ${c.used ? 'line-through text-slate-500' : ''}">${escapeHtml(c.name)}</h3>
+                        <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                            <span>到期日：${c.expiry}</span>
+                        </p>
+                        ${c.code ? `
+                        <div class="mt-2.5 flex items-center justify-between bg-slate-100/80 border border-slate-200/80 rounded-xl px-3 py-1.5">
+                            <span class="font-mono text-xs font-semibold text-slate-700 truncate select-all">${escapeHtml(c.code)}</span>
+                            <button onclick="copyText('${escapeHtml(c.code)}')" class="ml-2 text-xs font-medium text-brand-600 hover:text-brand-700 flex items-center gap-1 shrink-0 py-0.5 px-1.5 rounded-md hover:bg-brand-50">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>複製</span>
+                            </button>
+                        </div>` : ''}
+                        ${c.note ? `<p class="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(c.note)}</p>` : ''}
+                    </div>
+
+                    <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button onclick="toggleCouponUsed('${c.id}')" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${c.used ? 'bg-slate-200 text-slate-700 hover:bg-slate-300' : 'bg-brand-50 text-brand-700 hover:bg-brand-100'}">
+                            <i data-lucide="${c.used ? 'rotate-ccw' : 'check'}" class="w-3.5 h-3.5"></i>
+                            <span>${c.used ? '標記為未使用' : '標記已兌換'}</span>
+                        </button>
+                        <button onclick="openCouponModal('${c.id}')" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors" title="編輯">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="deleteCoupon('${c.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors" title="刪除">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openCouponModal(id = null) {
+            const modal = document.getElementById('modal-coupon');
+            const title = document.getElementById('modal-coupon-title');
+            if (id) {
+                const item = appData.coupons.find(c => c.id === id);
+                if (!item) return;
+                title.textContent = '編輯票券';
+                document.getElementById('coupon-id').value = item.id;
+                document.getElementById('coupon-name').value = item.name;
+                document.getElementById('coupon-platform').value = item.platform;
+                document.getElementById('coupon-expiry').value = item.expiry;
+                document.getElementById('coupon-code').value = item.code || '';
+                document.getElementById('coupon-note').value = item.note || '';
+            } else {
+                title.textContent = '新增票券 / 兌換券';
+                document.getElementById('form-coupon').reset();
+                document.getElementById('coupon-id').value = '';
+                document.getElementById('coupon-expiry').value = getTodayStr(7);
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function saveCoupon(e) {
+            e.preventDefault();
+            const id = document.getElementById('coupon-id').value;
+            const data = {
+                name: document.getElementById('coupon-name').value.trim(),
+                platform: document.getElementById('coupon-platform').value,
+                expiry: document.getElementById('coupon-expiry').value,
+                code: document.getElementById('coupon-code').value.trim(),
+                note: document.getElementById('coupon-note').value.trim(),
+            };
+
+            if (id) {
+                const idx = appData.coupons.findIndex(c => c.id === id);
+                if (idx !== -1) appData.coupons[idx] = { ...appData.coupons[idx], ...data };
+                showToast('票券已更新');
+            } else {
+                appData.coupons.push({
+                    id: 'c_' + Date.now(),
+                    ...data,
+                    used: false
+                });
+                showToast('已新增票券');
+            }
+            saveData();
+            closeModal('modal-coupon');
+            renderCoupons();
+        }
+
+        function toggleCouponUsed(id) {
+            const item = appData.coupons.find(c => c.id === id);
+            if (item) {
+                item.used = !item.used;
+                saveData();
+                renderCoupons();
+                showToast(item.used ? '已標記為兌換完成！' : '已恢復為未使用');
+            }
+        }
+
+        function deleteCoupon(id) {
+            showConfirm('刪除票券', '確定要刪除這張票券嗎？刪除後無法復原。', () => {
+                appData.coupons = appData.coupons.filter(c => c.id !== id);
+                saveData();
+                renderCoupons();
+                showToast('已刪除票券');
+            });
+        }
+
+        // ==========================================
+        // 2. 限時優惠活動模組 (Promotions)
+        // ==========================================
+        function setPromoFilter(filter) {
+            promoFilter = filter;
+            document.querySelectorAll('.promo-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.classList.add('bg-orange-600', 'text-white', 'shadow-xs');
+                    btn.classList.remove('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+                } else {
+                    btn.classList.remove('bg-orange-600', 'text-white', 'shadow-xs');
+                    btn.classList.add('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+                }
+            });
+            renderPromos();
+        }
+
+        function renderPromos() {
+            const container = document.getElementById('promos-list');
+            // 依結束日期排序
+            const sorted = [...appData.promos].sort((a, b) => a.end.localeCompare(b.end));
+
+            const filtered = sorted.filter(p => {
+                const startDiff = getDaysDiff(p.start);
+                const endDiff = getDaysDiff(p.end);
+                const isEnded = endDiff < 0;
+                const isUpcoming = startDiff > 0;
+                const isActive = !isEnded && !isUpcoming;
+
+                if (promoFilter === 'active') return isActive;
+                if (promoFilter === 'upcoming') return isUpcoming;
+                if (promoFilter === 'ended') return isEnded;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <div class="w-12 h-12 rounded-full bg-orange-50 text-orange-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="flame" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">目前此分類沒有優惠活動</p>
+                        <p class="text-xs text-slate-400 mt-1">看到買一送一或特價情報，趕快記下來才不會錯過！</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => {
+                const startDiff = getDaysDiff(p.start);
+                const endDiff = getDaysDiff(p.end);
+                let statusBadge = '';
+                let cardStyle = 'bg-white border-slate-200/80';
+
+                if (endDiff < 0) {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500">已結束</span>`;
+                    cardStyle = 'bg-slate-50/80 border-slate-200 opacity-75';
+                } else if (startDiff > 0) {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">⏳ ${startDiff} 天後開始</span>`;
+                } else {
+                    const leftText = endDiff === 0 ? '🔥 今天最後一天！' : `🔥 進行中（剩 ${endDiff} 天結束）`;
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-700">${leftText}</span>`;
+                    cardStyle = 'bg-white border-orange-200 ring-1 ring-orange-50';
+                }
+
+                return `
+                <div class="${cardStyle} rounded-2xl border p-4 shadow-xs flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="font-bold text-sm text-orange-600 flex items-center gap-1">
+                                <i data-lucide="store" class="w-4 h-4"></i>
+                                ${escapeHtml(p.store)}
+                            </span>
+                            ${statusBadge}
+                        </div>
+                        <h3 class="font-bold text-base text-slate-900 ${p.joined ? 'line-through text-slate-500' : ''}">${escapeHtml(p.offer)}</h3>
+                        <p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                            <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
+                            <span>期間：${p.start} ~ ${p.end}</span>
+                        </p>
+                        ${p.note ? `<p class="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(p.note)}</p>` : ''}
+                    </div>
+
+                    <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button onclick="togglePromoJoined('${p.id}')" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${p.joined ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-50 text-orange-700 hover:bg-orange-100'}">
+                            <i data-lucide="${p.joined ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i>
+                            <span>${p.joined ? '已參加 / 已享用' : '標記已參加'}</span>
+                        </button>
+                        <button onclick="openPromoModal('${p.id}')" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors" title="編輯">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="deletePromo('${p.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors" title="刪除">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openPromoModal(id = null) {
+            const modal = document.getElementById('modal-promo');
+            const title = document.getElementById('modal-promo-title');
+            if (id) {
+                const item = appData.promos.find(p => p.id === id);
+                if (!item) return;
+                title.textContent = '編輯優惠活動';
+                document.getElementById('promo-id').value = item.id;
+                document.getElementById('promo-store').value = item.store;
+                document.getElementById('promo-offer').value = item.offer;
+                document.getElementById('promo-start').value = item.start;
+                document.getElementById('promo-end').value = item.end;
+                document.getElementById('promo-note').value = item.note || '';
+            } else {
+                title.textContent = '新增限時優惠活動';
+                document.getElementById('form-promo').reset();
+                document.getElementById('promo-id').value = '';
+                document.getElementById('promo-start').value = getTodayStr(0);
+                document.getElementById('promo-end').value = getTodayStr(3);
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function savePromo(e) {
+            e.preventDefault();
+            const id = document.getElementById('promo-id').value;
+            const start = document.getElementById('promo-start').value;
+            const end = document.getElementById('promo-end').value;
+
+            if (end < start) {
+                showToast('結束日期不能早於開始日期喔！');
+                return;
+            }
+
+            const data = {
+                store: document.getElementById('promo-store').value.trim(),
+                offer: document.getElementById('promo-offer').value.trim(),
+                start,
+                end,
+                note: document.getElementById('promo-note').value.trim(),
+            };
+
+            if (id) {
+                const idx = appData.promos.findIndex(p => p.id === id);
+                if (idx !== -1) appData.promos[idx] = { ...appData.promos[idx], ...data };
+                showToast('優惠活動已更新');
+            } else {
+                appData.promos.push({
+                    id: 'p_' + Date.now(),
+                    ...data,
+                    joined: false
+                });
+                showToast('已新增優惠活動');
+            }
+            saveData();
+            closeModal('modal-promo');
+            renderPromos();
+        }
+
+        function togglePromoJoined(id) {
+            const item = appData.promos.find(p => p.id === id);
+            if (item) {
+                item.joined = !item.joined;
+                saveData();
+                renderPromos();
+                showToast(item.joined ? '已標記為參加過此優惠！' : '已取消參加標記');
+            }
+        }
+
+        function deletePromo(id) {
+            showConfirm('刪除優惠活動', '確定要刪除這筆優惠紀錄嗎？', () => {
+                appData.promos = appData.promos.filter(p => p.id !== id);
+                saveData();
+                renderPromos();
+                showToast('已刪除優惠活動');
+            });
+        }
+
+        // ==========================================
+        // 3. 路過口袋名單模組 (Wishlist)
+        // ==========================================
+        function setWishlistCatFilter(cat) {
+            wishlistCatFilter = cat;
+            document.querySelectorAll('.wish-cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.classList.add('bg-emerald-600', 'text-white', 'shadow-xs');
+                    btn.classList.remove('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+                } else {
+                    btn.classList.remove('bg-emerald-600', 'text-white', 'shadow-xs');
+                    btn.classList.add('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+                }
+            });
+            renderWishlist();
+        }
+
+        function setWishlistStatusFilter(status) {
+            wishlistStatusFilter = status;
+            document.querySelectorAll('.wish-status-btn').forEach(btn => {
+                if (btn.dataset.status === status) {
+                    btn.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                    btn.classList.remove('text-slate-600');
+                } else {
+                    btn.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+            renderWishlist();
+        }
+
+        function renderWishlist() {
+            const container = document.getElementById('wishlist-list');
+            const keyword = document.getElementById('wishlist-search').value.trim().toLowerCase();
+
+            // 未造訪的排在前面
+            const sorted = [...appData.wishlist].sort((a, b) => Number(a.visited) - Number(b.visited));
+
+            const filtered = sorted.filter(w => {
+                if (wishlistCatFilter !== 'all' && w.category !== wishlistCatFilter) return false;
+                if (wishlistStatusFilter === 'unvisited' && w.visited) return false;
+                if (wishlistStatusFilter === 'visited' && !w.visited) return false;
+                if (keyword) {
+                    const matchName = w.name.toLowerCase().includes(keyword);
+                    const matchArea = (w.area || '').toLowerCase().includes(keyword);
+                    const matchNote = (w.note || '').toLowerCase().includes(keyword);
+                    if (!matchName && !matchArea && !matchNote) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="map-pin" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">找不到符合條件的口袋名單</p>
+                        <p class="text-xs text-slate-400 mt-1">路過看到想吃的店，隨手記下來下次就不會忘記啦！</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const catIcons = {
+                '美食小吃': '🍜',
+                '飲料咖啡': '🧋',
+                '餐廳聚餐': '🍽️',
+                '生活購物': '🛍️',
+                '其他': '✨'
+            };
+
+            container.innerHTML = filtered.map(w => {
+                // 若使用者未填寫 Google Maps 連結，自動組裝 Google Maps 搜尋網址
+                const searchQuery = encodeURIComponent(`${w.area ? w.area + ' ' : ''}${w.name}`);
+                const mapHref = w.mapUrl ? w.mapUrl : `https://www.google.com/maps/search/?api=1&query=${searchQuery}`;
+
+                let starsHtml = '';
+                if (w.visited && w.rating > 0) {
+                    starsHtml = `<div class="flex items-center gap-0.5 text-amber-400 text-xs font-bold">
+                        ${'★'.repeat(w.rating)}<span class="text-slate-300">${'★'.repeat(5 - w.rating)}</span>
+                    </div>`;
+                }
+
+                return `
+                <div class="bg-white rounded-2xl border ${w.visited ? 'border-emerald-200/80 bg-emerald-50/10' : 'border-slate-200/80'} p-4 shadow-xs flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                                <span>${catIcons[w.category] || '📍'}</span>
+                                <span>${escapeHtml(w.category)}</span>
+                            </span>
+                            ${w.visited 
+                                ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✅ 已踩點</span>`
+                                : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">📌 未造訪</span>`
+                            }
+                        </div>
+
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="font-bold text-base text-slate-900">${escapeHtml(w.name)}</h3>
+                            ${starsHtml}
+                        </div>
+
+                        ${w.area ? `
+                        <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                            <i data-lucide="navigation" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>${escapeHtml(w.area)}</span>
+                        </p>` : ''}
+
+                        ${w.note ? `<p class="text-xs text-slate-600 mt-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 leading-relaxed">💡 ${escapeHtml(w.note)}</p>` : ''}
+
+                        ${w.visited && w.review ? `
+                        <p class="text-xs text-emerald-800 mt-2 bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-100">
+                            <span class="font-semibold">心得：</span>${escapeHtml(w.review)}
+                        </p>` : ''}
+                    </div>
+
+                    <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <a href="${mapHref}" target="_blank" rel="noopener noreferrer" class="py-2 px-3 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5">
+                            <i data-lucide="map" class="w-3.5 h-3.5"></i>
+                            <span>地圖導航</span>
+                        </a>
+
+                        <div class="flex items-center gap-1.5">
+                            ${w.visited ? `
+                            <button onclick="openCheckinModal('${w.id}')" class="py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-xs font-semibold transition-colors">
+                                修改評價
+                            </button>` : `
+                            <button onclick="openCheckinModal('${w.id}')" class="py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors flex items-center gap-1">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                <span>踩點打卡</span>
+                            </button>`}
+                            <button onclick="openWishlistModal('${w.id}')" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors" title="編輯">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteWishlist('${w.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors" title="刪除">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openWishlistModal(id = null) {
+            const modal = document.getElementById('modal-wishlist');
+            const title = document.getElementById('modal-wishlist-title');
+            if (id) {
+                const item = appData.wishlist.find(w => w.id === id);
+                if (!item) return;
+                title.textContent = '編輯口袋名單';
+                document.getElementById('wish-id').value = item.id;
+                document.getElementById('wish-name').value = item.name;
+                document.getElementById('wish-category').value = item.category;
+                document.getElementById('wish-area').value = item.area || '';
+                document.getElementById('wish-note').value = item.note || '';
+                document.getElementById('wish-map').value = item.mapUrl || '';
+            } else {
+                title.textContent = '新增路過口袋名單';
+                document.getElementById('form-wishlist').reset();
+                document.getElementById('wish-id').value = '';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function saveWishlist(e) {
+            e.preventDefault();
+            const id = document.getElementById('wish-id').value;
+            const data = {
+                name: document.getElementById('wish-name').value.trim(),
+                category: document.getElementById('wish-category').value,
+                area: document.getElementById('wish-area').value.trim(),
+                note: document.getElementById('wish-note').value.trim(),
+                mapUrl: document.getElementById('wish-map').value.trim(),
+            };
+
+            if (id) {
+                const idx = appData.wishlist.findIndex(w => w.id === id);
+                if (idx !== -1) appData.wishlist[idx] = { ...appData.wishlist[idx], ...data };
+                showToast('口袋名單已更新');
+            } else {
+                appData.wishlist.push({
+                    id: 'w_' + Date.now(),
+                    ...data,
+                    visited: false,
+                    rating: 0,
+                    review: ''
+                });
+                showToast('已加入口袋名單！');
+            }
+            saveData();
+            closeModal('modal-wishlist');
+            renderWishlist();
+        }
+
+        function openCheckinModal(id) {
+            const item = appData.wishlist.find(w => w.id === id);
+            if (!item) return;
+            document.getElementById('checkin-id').value = item.id;
+            document.getElementById('checkin-store-name').textContent = item.name;
+            document.getElementById('checkin-review').value = item.review || '';
+            setRating(item.rating || 5);
+            document.getElementById('modal-checkin').classList.remove('hidden');
+        }
+
+        function setRating(val) {
+            document.getElementById('checkin-rating').value = val;
+            document.querySelectorAll('.star-btn').forEach(btn => {
+                const starVal = Number(btn.dataset.val);
+                if (starVal <= val) {
+                    btn.classList.add('text-amber-400');
+                    btn.classList.remove('text-slate-300');
+                } else {
+                    btn.classList.remove('text-amber-400');
+                    btn.classList.add('text-slate-300');
+                }
+            });
+        }
+
+        function saveCheckin(e) {
+            e.preventDefault();
+            const id = document.getElementById('checkin-id').value;
+            const item = appData.wishlist.find(w => w.id === id);
+            if (item) {
+                item.visited = true;
+                item.rating = Number(document.getElementById('checkin-rating').value);
+                item.review = document.getElementById('checkin-review').value.trim();
+                saveData();
+                renderWishlist();
+                showToast('踩點打卡成功！');
+            }
+            closeModal('modal-checkin');
+        }
+
+        function deleteWishlist(id) {
+            showConfirm('移除口袋名單', '確定要從口袋名單移除這家店嗎？', () => {
+                appData.wishlist = appData.wishlist.filter(w => w.id !== id);
+                saveData();
+                renderWishlist();
+                showToast('已移除口袋名單');
+            });
+        }
+
+        // ==========================================
+        // 4. JSON 匯出匯入與工具函式
+        // ==========================================
+        function openDataModal() {
+            document.getElementById('modal-data').classList.remove('hidden');
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `生活隨手記備份_${getTodayStr()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('備份檔案已下載！');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.coupons) && Array.isArray(parsed.promos) && Array.isArray(parsed.wishlist)) {
+                        appData = parsed;
+                        saveData();
+                        switchTab(currentTab);
+                        closeModal('modal-data');
+                        showToast('資料還原成功！');
+                    } else {
+                        showToast('檔案格式不正確，請選擇正確的備份檔');
+                    }
+                } catch (err) {
+                    showToast('讀取檔案失敗，JSON 格式錯誤');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function resetDemoData() {
+            showConfirm('載入範例資料', '這將會覆蓋您目前的資料並恢復成預設範例，確定嗎？', () => {
+                appData = getDefaultDemoData();
+                saveData();
+                switchTab(currentTab);
+                closeModal('modal-data');
+                showToast('已載入預設範例資料');
+            });
+        }
+
+        function confirmClearAll() {
+            showConfirm('清空所有資料', '警告：此動作會刪除所有票券、優惠與口袋名單且無法復原！確定要清空嗎？', () => {
+                appData = { coupons: [], promos: [], wishlist: [] };
+                saveData();
+                switchTab(currentTab);
+                closeModal('modal-data');
+                showToast('已清空所有資料');
+            });
+        }
+
+        // --- 通用 Modal 與 Toast 控制 ---
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showConfirm(title, msg, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = msg;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.onclick = () => {
+                closeModal('modal-confirm');
+                onConfirm();
+            };
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2500);
+        }
+
+        function copyText(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`已複製序號：${text}`);
+            } catch (err) {
+                showToast('複製失敗，請手動選取複製');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return String(unsafe)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // --- 啟動初始化 ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateBadgesAndBanner();
+            setCouponFilter('unused');
+            setPromoFilter('active');
+            setWishlistCatFilter('all');
+            setWishlistStatusFilter('all');
+            switchTab('coupons');
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
