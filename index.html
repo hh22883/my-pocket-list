@@ -198,7 +198,7 @@
 
         <!-- 共用圖片上傳欄位（支援票券截圖、活動海報、菜單/店面照） -->
         <div>
-          <label id="fImageLabel" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">📸 附加圖片（自動壓縮省空間）</label>
+          <label id="fImageLabel" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">📸 附加圖片（保留原始畫質）</label>
           <input type="file" id="fImageInput" accept="image/*" onchange="handleImageUpload(event)"
             class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 dark:file:bg-blue-950 file:text-blue-700 dark:file:text-blue-300 hover:file:bg-blue-100" />
           <div id="imagePreviewBox" class="mt-2 hidden relative inline-block">
@@ -221,12 +221,31 @@
     </div>
   </div>
 
-  <!-- QR Code 放大檢視燈箱（永遠維持白底高對比方便店員掃碼） -->
-  <div id="qrLightbox" onclick="closeQrLightbox()" class="fixed inset-0 bg-black/90 z-50 hidden flex flex-col items-center justify-center p-4">
-    <p class="text-white text-xs mb-3 bg-white/10 px-3 py-1 rounded-full">點擊畫面任意處關閉</p>
-    <div class="bg-white p-3 rounded-2xl max-w-sm w-full shadow-2xl">
-      <img id="qrLightboxImg" class="w-full h-auto rounded-lg object-contain max-h-[70vh]" />
-      <p id="qrLightboxTitle" class="text-center text-slate-800 font-bold text-sm mt-2"></p>
+  <!-- 圖片放大縮小檢視燈箱（支援滑鼠滾輪、雙指縮放、拖曳平移與白底高對比掃碼） -->
+  <div id="qrLightbox" class="fixed inset-0 bg-black/95 z-50 hidden flex flex-col justify-between select-none overflow-hidden">
+    <!-- 頂部標題與關閉列 -->
+    <div class="flex items-center justify-between px-4 py-3 bg-black/60 backdrop-blur-sm z-10 text-white">
+      <p id="qrLightboxTitle" class="font-bold text-sm truncate pr-2"></p>
+      <button onclick="closeQrLightbox()" class="bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">✕ 關閉</button>
+    </div>
+
+    <!-- 中央可縮放拖曳圖片區 -->
+    <div id="lightboxStage" class="flex-1 w-full h-full flex items-center justify-center overflow-hidden touch-none cursor-grab active:cursor-grabbing p-4"
+      onclick="if(event.target === this) closeQrLightbox()">
+      <div id="lightboxTransformBox" class="bg-white p-2.5 rounded-2xl shadow-2xl transition-transform duration-75 ease-out origin-center">
+        <img id="qrLightboxImg" draggable="false" class="max-w-[85vw] max-h-[68vh] w-auto h-auto rounded-lg object-contain pointer-events-none" />
+      </div>
+    </div>
+
+    <!-- 底部縮放控制列 -->
+    <div class="flex items-center justify-center gap-3 pb-6 pt-2 px-4 z-10">
+      <div class="bg-slate-900/90 border border-slate-700 rounded-full px-3 py-1.5 flex items-center gap-2 text-white text-xs shadow-lg">
+        <button type="button" onclick="adjustLightboxZoom(-0.4)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-base font-bold">－</button>
+        <span id="zoomLevelText" class="w-12 text-center font-mono font-semibold">100%</span>
+        <button type="button" onclick="adjustLightboxZoom(0.4)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-base font-bold">＋</button>
+        <div class="w-px h-4 bg-slate-700 mx-1"></div>
+        <button type="button" onclick="resetLightboxTransform()" class="px-2.5 py-1 rounded-full bg-blue-600 hover:bg-blue-500 font-semibold">重設</button>
+      </div>
     </div>
   </div>
 
@@ -655,91 +674,77 @@
           background_color: '#0f172a',
           theme_color: '#2563eb',
           icons: [
-            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
-            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+            {
+              src: iconUrl,
+              sizes: '512x512',
+              type: 'image/svg+xml',
+              purpose: 'any maskable'
+            }
           ]
         };
         const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
         document.getElementById('pwaManifest').href = URL.createObjectURL(manifestBlob);
-
-        if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-          document.getElementById('installAppBtn').classList.add('hidden');
-        }
       } catch (e) {
-        console.warn('PWA setup skipped:', e);
+        console.warn('PWA Manifest 初始化略過:', e);
       }
-    }
 
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      document.getElementById('nativeInstallBox').classList.remove('hidden');
-    });
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('nativeInstallBox').classList.remove('hidden');
+      });
+    }
 
     function openInstallModal() { document.getElementById('installModal').classList.remove('hidden'); }
     function closeInstallModal() { document.getElementById('installModal').classList.add('hidden'); }
-
     async function triggerNativeInstall() {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === 'accepted') {
-        showToast('正在安裝到手機桌面...');
+        deferredPrompt = null;
         closeInstallModal();
       }
-      deferredPrompt = null;
     }
 
-    // 自訂 Toast 提示
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
-    }
-
-    // 自訂 Confirm 確認框
-    function showConfirm(msg, onConfirm) {
-      document.getElementById('confirmMsg').textContent = msg;
-      document.getElementById('confirmOkBtn').onclick = () => {
-        closeConfirmModal();
-        onConfirm();
-      };
-      document.getElementById('confirmModal').classList.remove('hidden');
-    }
-    function closeConfirmModal() { document.getElementById('confirmModal').classList.add('hidden'); }
-
-    // 更新頂部連線狀態指示燈
     function setCloudStatus(state, text) {
       const dot = document.getElementById('cloudStatusDot');
       const label = document.getElementById('cloudStatusText');
-      const btn = document.getElementById('cloudBtn');
       const refreshBtn = document.getElementById('refreshBtn');
-
+      const colors = {
+        offline: 'bg-slate-400',
+        syncing: 'bg-amber-400 animate-pulse',
+        synced: 'bg-emerald-500',
+        error: 'bg-rose-500'
+      };
+      dot.className = `w-2 h-2 rounded-full ${colors[state] || 'bg-slate-400'}`;
       label.textContent = text;
-      dot.className = 'w-2 h-2 rounded-full ';
-      btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ';
-
-      if (state === 'synced') {
-        dot.className += 'bg-emerald-500';
-        btn.className += 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/60';
-        refreshBtn.classList.remove('hidden');
-      } else if (state === 'syncing') {
-        dot.className += 'bg-amber-400 animate-ping';
-        btn.className += 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300';
-        refreshBtn.classList.remove('hidden');
-      } else if (state === 'error') {
-        dot.className += 'bg-rose-500';
-        btn.className += 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400';
-        refreshBtn.classList.remove('hidden');
-      } else {
-        dot.className += 'bg-slate-400';
-        btn.className += 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
-        refreshBtn.classList.add('hidden');
-      }
+      refreshBtn.classList.toggle('hidden', state === 'offline');
     }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    let confirmCallback = null;
+    function showConfirm(msg, onConfirm) {
+      document.getElementById('confirmMsg').textContent = msg;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+    document.getElementById('confirmOkBtn').onclick = function() {
+      const cb = confirmCallback;
+      closeConfirmModal();
+      if (cb) cb();
+    };
 
     function switchTab(tab) {
       currentTab = tab;
@@ -759,27 +764,15 @@
       return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
     }
 
-    // 圖片上傳與極致壓縮（最大寬度 480px，確保條碼清晰且單張僅約 25KB）
+    // 圖片上傳（保留原始未壓縮檔案，確保最高畫質）
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 480;
-          let w = img.width, h = img.height;
-          if (w > MAX_WIDTH) { h = Math.round((h * MAX_WIDTH) / w); w = MAX_WIDTH; }
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          currentImageBase64 = canvas.toDataURL('image/jpeg', 0.55);
-          document.getElementById('imagePreview').src = currentImageBase64;
-          document.getElementById('imagePreviewBox').classList.remove('hidden');
-        };
-        img.src = e.target.result;
+        currentImageBase64 = e.target.result;
+        document.getElementById('imagePreview').src = currentImageBase64;
+        document.getElementById('imagePreviewBox').classList.remove('hidden');
       };
       reader.readAsDataURL(file);
     }
@@ -790,12 +783,128 @@
       document.getElementById('imagePreviewBox').classList.add('hidden');
     }
 
+    // 燈箱縮放與拖曳平移控制
+    let lbScale = 1;
+    let lbTranslateX = 0;
+    let lbTranslateY = 0;
+    let isDraggingLb = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let initialPinchDist = 0;
+    let initialPinchScale = 1;
+    let lastTapTime = 0;
+
+    function updateLightboxTransform() {
+      const box = document.getElementById('lightboxTransformBox');
+      const zoomLabel = document.getElementById('zoomLevelText');
+      if (box) {
+        box.style.transform = `translate(${lbTranslateX}px, ${lbTranslateY}px) scale(${lbScale})`;
+      }
+      if (zoomLabel) {
+        zoomLabel.textContent = `${Math.round(lbScale * 100)}%`;
+      }
+    }
+
+    function resetLightboxTransform() {
+      lbScale = 1;
+      lbTranslateX = 0;
+      lbTranslateY = 0;
+      updateLightboxTransform();
+    }
+
+    function adjustLightboxZoom(delta) {
+      lbScale = Math.min(Math.max(0.5, lbScale + delta), 5);
+      if (lbScale <= 1) {
+        lbTranslateX = 0;
+        lbTranslateY = 0;
+      }
+      updateLightboxTransform();
+    }
+
     function openQrLightbox(src, title) {
       document.getElementById('qrLightboxImg').src = src;
       document.getElementById('qrLightboxTitle').textContent = title;
+      resetLightboxTransform();
       document.getElementById('qrLightbox').classList.remove('hidden');
     }
     function closeQrLightbox() { document.getElementById('qrLightbox').classList.add('hidden'); }
+
+    // 綁定燈箱滑鼠滾輪、拖曳與手機雙指縮放事件
+    (function initLightboxGestures() {
+      const stage = document.getElementById('lightboxStage');
+      if (!stage) return;
+
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.25 : -0.25;
+        adjustLightboxZoom(delta);
+      }, { passive: false });
+
+      stage.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isDraggingLb = true;
+        dragStartX = e.clientX - lbTranslateX;
+        dragStartY = e.clientY - lbTranslateY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingLb) return;
+        lbTranslateX = e.clientX - dragStartX;
+        lbTranslateY = e.clientY - dragStartY;
+        updateLightboxTransform();
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDraggingLb = false;
+      });
+
+      stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          const now = Date.now();
+          if (now - lastTapTime < 280) {
+            if (lbScale > 1) {
+              resetLightboxTransform();
+            } else {
+              lbScale = 2.4;
+              updateLightboxTransform();
+            }
+          }
+          lastTapTime = now;
+          isDraggingLb = true;
+          dragStartX = e.touches[0].clientX - lbTranslateX;
+          dragStartY = e.touches[0].clientY - lbTranslateY;
+        } else if (e.touches.length === 2) {
+          isDraggingLb = false;
+          initialPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          initialPinchScale = lbScale;
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && isDraggingLb) {
+          e.preventDefault();
+          lbTranslateX = e.touches[0].clientX - dragStartX;
+          lbTranslateY = e.touches[0].clientY - dragStartY;
+          updateLightboxTransform();
+        } else if (e.touches.length === 2 && initialPinchDist > 0) {
+          e.preventDefault();
+          const currentDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          lbScale = Math.min(Math.max(0.5, initialPinchScale * (currentDist / initialPinchDist)), 5);
+          updateLightboxTransform();
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchend', () => {
+        isDraggingLb = false;
+        initialPinchDist = 0;
+      });
+    })();
 
     // 表單開關（isDuplicate = true 時複製票券資訊，但不帶入兌換序號與截圖）
     function openFormModal(item = null, isDuplicate = false) {
@@ -810,9 +919,9 @@
 
       const titles = { coupons: '票券兌換', promos: '限時優惠', spots: '口袋名單' };
       const imageLabels = {
-        coupons: '📸 票券截圖 / QR Code（自動壓縮省空間）',
-        promos: '📸 活動海報 / 優惠截圖（自動壓縮省空間）',
-        spots: '📸 店家外觀 / 菜單照片（自動壓縮省空間）'
+        coupons: '📸 票券截圖 / QR Code（保留原始畫質）',
+        promos: '📸 活動海報 / 優惠截圖（保留原始畫質）',
+        spots: '📸 店家外觀 / 菜單照片（保留原始畫質）'
       };
       document.getElementById('fImageLabel').textContent = imageLabels[currentTab];
 
