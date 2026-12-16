@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>生活隨手記｜雲端同步版</title>
+  <title>生活隨手記｜票券・優惠・口袋名單</title>
   <!-- PWA 手機桌面安裝與全螢幕設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -34,7 +34,7 @@
         <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">生活隨手記</h1>
       </div>
       <div class="flex items-center gap-1.5">
-        <!-- 深色 / 淺色主題隨時切換按鈕 -->
+        <!-- 亮色 / 暗色主題隨時切換按鈕 -->
         <button onclick="toggleTheme()" id="themeToggleBtn" title="隨時切換亮色/暗色主題" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1 transition">
           <span id="themeIcon">🌙</span>
           <span id="themeLabel">暗色</span>
@@ -43,13 +43,13 @@
         <button onclick="openInstallModal()" id="installAppBtn" title="安裝到手機桌面" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 flex items-center gap-1 transition">
           <span>📲</span><span class="hidden sm:inline">安裝 App</span>
         </button>
-        <!-- 雲端同步狀態與設定按鈕 -->
+        <!-- 系統登入與同步狀態按鈕 -->
         <button onclick="openCloudModal()" id="cloudBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
           <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="cloudStatusText">未連線雲端</span>
+          <span id="cloudStatusText">未登入</span>
         </button>
-        <!-- 手動重新拉取雲端資料 -->
-        <button onclick="pullFromCloud(true)" id="refreshBtn" title="立即從雲端同步" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm hidden">
+        <!-- 手動重新同步資料 -->
+        <button onclick="pullFromCloud(true)" id="refreshBtn" title="立即同步資料" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm hidden">
           🔄
         </button>
       </div>
@@ -71,7 +71,7 @@
 
   <!-- 即將到期警示橫幅 -->
   <div id="urgentBanner" class="max-w-4xl mx-auto px-4 mt-3 hidden">
-    <div class="bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-20px-3.5 py-2.5 rounded-xl text-xs flex items-center justify-between px-3.5">
+    <div class="bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 py-2.5 rounded-xl text-xs flex items-center justify-between px-3.5">
       <span id="urgentText" class="font-medium"></span>
       <button onclick="switchTab('coupons')" class="underline font-bold ml-2 shrink-0">查看</button>
     </div>
@@ -149,15 +149,6 @@
             <input type="text" id="fCode" placeholder="可貼上序號方便一鍵複製"
               class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-100" />
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">📸 票券截圖 / QR Code（自動極致壓縮省空間）</label>
-            <input type="file" id="fImageInput" accept="image/*" onchange="handleImageUpload(event)"
-              class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 dark:file:bg-blue-950 file:text-blue-700 dark:file:text-blue-300 hover:file:bg-blue-100" />
-            <div id="imagePreviewBox" class="mt-2 hidden relative inline-block">
-              <img id="imagePreview" class="h-28 rounded-lg border border-slate-200 dark:border-slate-700 object-cover" />
-              <button type="button" onclick="clearUploadedImage()" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full w-6 h-6 text-xs shadow">✕</button>
-            </div>
-          </div>
         </div>
 
         <!-- 優惠活動專用欄位 -->
@@ -205,6 +196,17 @@
           </div>
         </div>
 
+        <!-- 共用圖片上傳欄位（支援票券截圖、活動海報、菜單/店面照） -->
+        <div>
+          <label id="fImageLabel" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">📸 附加圖片（自動壓縮省空間）</label>
+          <input type="file" id="fImageInput" accept="image/*" onchange="handleImageUpload(event)"
+            class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 dark:file:bg-blue-950 file:text-blue-700 dark:file:text-blue-300 hover:file:bg-blue-100" />
+          <div id="imagePreviewBox" class="mt-2 hidden relative inline-block">
+            <img id="imagePreview" class="h-28 rounded-lg border border-slate-200 dark:border-slate-700 object-cover" />
+            <button type="button" onclick="clearUploadedImage()" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full w-6 h-6 text-xs shadow">✕</button>
+          </div>
+        </div>
+
         <div>
           <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">備註 / 推薦必點</label>
           <textarea id="fNote" rows="2" placeholder="補充說明..."
@@ -228,44 +230,36 @@
     </div>
   </div>
 
-  <!-- GitHub 雲端同步設定彈窗 -->
+  <!-- 隱私密碼驗證設定彈窗 -->
   <div id="cloudModal" class="fixed inset-0 bg-black/60 z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg text-slate-900 dark:text-white">☁️ GitHub 雲端同步設定</h3>
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">🔒 系統登入驗證</h3>
         <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl">✕</button>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        資料將加密儲存在您個人 GitHub 帳號的 <strong>私人 Gist</strong> 中，別人無法存取。設定後即可在手機、家裡與公司電腦之間即時同步。
+        本系統為個人專屬隨手記，請輸入您的<strong>專屬存取密碼</strong>以解鎖並同步您的雲端資料。在其他手機或電腦輸入相同密碼即可自動跨裝置同步。
       </p>
 
       <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">1. GitHub Personal Access Token (Classic) *</label>
-        <input type="password" id="ghTokenInput" placeholder="貼上 ghp_ 開頭的金鑰（需勾選 gist 權限）"
-          class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500" />
-      </div>
-
-      <div>
-        <div class="flex justify-between items-center mb-1">
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">2. Gist ID（同步資料庫代碼）</label>
-          <button type="button" onclick="copyGistId()" id="copyGistBtn" class="text-xs text-blue-600 dark:text-blue-400 font-semibold hidden">複製 ID</button>
-        </div>
-        <input type="text" id="ghGistIdInput" placeholder="首次設定請留空（系統自動建立）；其他裝置請貼上此 ID"
-          class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500" />
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">請輸入密碼 *</label>
+        <input type="password" id="ghTokenInput" placeholder="請輸入您的專屬密碼"
+          class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+          onkeydown="if(event.key==='Enter') connectCloud()" />
       </div>
 
       <div id="cloudSetupError" class="text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 p-2.5 rounded-xl hidden"></div>
 
       <div class="pt-1 flex flex-col gap-2">
         <button onclick="connectCloud()" id="connectCloudBtn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow">
-          儲存並連線雲端
+          驗證並進入系統
         </button>
         <button onclick="disconnectCloud()" id="disconnectCloudBtn" class="w-full py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl hidden">
-          解除此裝置的雲端綁定
+          登出並清除此裝置的密碼紀錄
         </button>
       </div>
 
-      <!-- 進階資料匯出（整合原備份功能） -->
+      <!-- 進階資料匯出與還原 -->
       <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
         <span>進階備份（JSON 檔案）</span>
         <div class="flex gap-3">
@@ -330,19 +324,52 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'life_pocket_data_v3';
+    const STORAGE_KEY = 'life_pocket_data_v4';
     const GH_TOKEN_KEY = 'life_pocket_gh_token';
-    const GH_GIST_KEY = 'life_pocket_gh_gist_id';
+    const GH_OWNER_KEY = 'life_pocket_gh_owner';
     const THEME_KEY = 'life_pocket_theme';
-    const GIST_FILENAME = 'life-pocket-cloud-db.json';
+    const DEFAULT_REPO = 'life-pocket-private-db';
+    const DB_PATH = 'db.json';
     const PRESET_PLATFORMS = ['Momo', '7-11', '全家', '麥當勞', 'Mos', '星巴克'];
 
     let currentTab = 'coupons';
     let currentImageBase64 = '';
     let deferredPrompt = null;
-    let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { coupons: [], promos: [], spots: [] };
+    let currentFileSha = null;
+    let db = { coupons: [], promos: [], spots: [] };
 
-    // 深色主題初始化與切換
+    try {
+      const cached = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (cached && typeof cached === 'object') {
+        db = {
+          coupons: Array.isArray(cached.coupons) ? cached.coupons : [],
+          promos: Array.isArray(cached.promos) ? cached.promos : [],
+          spots: Array.isArray(cached.spots) ? cached.spots : []
+        };
+      }
+    } catch (e) {}
+
+    // UTF-8 與 Base64 安全互轉（支援中文與表情符號）
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binString = '';
+      for (let i = 0; i < bytes.length; i++) {
+        binString += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binString);
+    }
+
+    function base64ToUtf8(base64) {
+      const clean = base64.replace(/\s/g, '');
+      const binString = atob(clean);
+      const bytes = new Uint8Array(binString.length);
+      for (let i = 0; i < binString.length; i++) {
+        bytes[i] = binString.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    // 亮色 / 暗色主題初始化與隨時切換
     function initTheme() {
       const savedTheme = localStorage.getItem(THEME_KEY);
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -352,33 +379,264 @@
 
     function applyTheme(isDark) {
       document.documentElement.classList.toggle('dark', isDark);
-      const iconEl = document.getElementById('themeIcon');
-      const labelEl = document.getElementById('themeLabel');
-      const btn = document.getElementById('themeToggleBtn');
-      if (iconEl && labelEl) {
-        iconEl.textContent = isDark ? '☀️' : '🌙';
-        labelEl.textContent = isDark ? '亮色' : '暗色';
-      }
-      if (btn) {
-        btn.title = isDark ? '目前為暗色模式，點擊切換為亮色' : '目前為亮色模式，點擊切換為暗色';
-      }
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('themeLabel').textContent = isDark ? '亮色' : '暗色';
       const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.content = isDark ? '#0f172a' : '#2563eb';
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0f172a' : '#2563eb');
     }
 
     function toggleTheme() {
-      const isDark = !document.documentElement.classList.contains('dark');
-      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-      applyTheme(isDark);
+      const isCurrentlyDark = document.documentElement.classList.contains('dark');
+      const nextDark = !isCurrentlyDark;
+      localStorage.setItem(THEME_KEY, nextDark ? 'dark' : 'light');
+      applyTheme(nextDark);
     }
 
-    // 兌換通路選擇「其他」時切換自訂欄位
+    // 兌換通路「其他」自訂欄位切換
     function toggleCustomPlatform() {
       const val = document.getElementById('fPlatform').value;
-      const box = document.getElementById('customPlatformBox');
-      box.classList.toggle('hidden', val !== '其他');
-      if (val !== '其他') {
-        document.getElementById('fCustomPlatform').value = '';
+      document.getElementById('customPlatformBox').classList.toggle('hidden', val !== '其他');
+    }
+
+    // 初始化
+    async function init() {
+      initTheme();
+      setupPWA();
+      render();
+      const token = localStorage.getItem(GH_TOKEN_KEY);
+      const owner = localStorage.getItem(GH_OWNER_KEY);
+      if (token && owner) {
+        await pullFromCloud(false);
+      } else {
+        setCloudStatus('offline', '請先登入');
+        openCloudModal();
+      }
+    }
+
+    // 開啟/關閉登入設定彈窗
+    function openCloudModal() {
+      const token = localStorage.getItem(GH_TOKEN_KEY) || '';
+      document.getElementById('ghTokenInput').value = token;
+      document.getElementById('cloudSetupError').classList.add('hidden');
+      document.getElementById('disconnectCloudBtn').classList.toggle('hidden', !token);
+      document.getElementById('cloudModal').classList.remove('hidden');
+    }
+    function closeCloudModal() { document.getElementById('cloudModal').classList.add('hidden'); }
+
+    // 驗證密碼並自動連線私人資料庫
+    async function connectCloud() {
+      const token = document.getElementById('ghTokenInput').value.trim();
+      const repoName = DEFAULT_REPO;
+
+      const errBox = document.getElementById('cloudSetupError');
+      const btn = document.getElementById('connectCloudBtn');
+
+      if (!token) {
+        errBox.textContent = '請輸入密碼！';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = '密碼驗證中...';
+
+      try {
+        const userRes = await fetch('https://api.github.com/user', {
+          headers: {
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json'
+          }
+        });
+        if (userRes.status === 401) throw new Error('密碼錯誤或已失效，請重新確認後再試。');
+        if (!userRes.ok) throw new Error(`驗證連線異常 (${userRes.status})，請稍後再試。`);
+        const userData = await userRes.json();
+        const owner = userData.login;
+
+        const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}`, {
+          headers: {
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json'
+          }
+        });
+
+        if (repoRes.status === 404) {
+          const createRes = await fetch('https://api.github.com/user/repos', {
+            method: 'POST',
+            headers: {
+              'Authorization': `token ${token}`,
+              'Accept': 'application/vnd.github.v3+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              name: repoName,
+              description: '生活隨手記私人資料庫（僅限本人存取）',
+              private: true,
+              auto_init: false
+            })
+          });
+          if (!createRes.ok) {
+            throw new Error('初始化失敗：密碼權限不足，請確認金鑰權限設定。');
+          }
+          localStorage.setItem(GH_TOKEN_KEY, token);
+          localStorage.setItem(GH_OWNER_KEY, owner);
+          currentFileSha = null;
+          await saveDB();
+          closeCloudModal();
+          showToast('密碼驗證成功，已建立專屬雲端資料空間！');
+        } else if (repoRes.ok) {
+          const repoData = await repoRes.json();
+          if (!repoData.private) {
+            throw new Error('安全警告：雲端空間權限異常，已停止連線以保護資料。');
+          }
+          localStorage.setItem(GH_TOKEN_KEY, token);
+          localStorage.setItem(GH_OWNER_KEY, owner);
+          await pullFromCloud(false);
+          closeCloudModal();
+          showToast('密碼驗證成功，已同步最新資料！');
+        } else {
+          throw new Error(`連線驗證失敗 (${repoRes.status})，請檢查密碼權限。`);
+        }
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+        setCloudStatus('error', '驗證失敗');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '驗證並進入系統';
+      }
+    }
+
+    function disconnectCloud() {
+      showConfirm('確定要登出並清除此裝置的密碼紀錄嗎？（雲端上的資料不會被刪除）', () => {
+        localStorage.removeItem(GH_TOKEN_KEY);
+        localStorage.removeItem(GH_OWNER_KEY);
+        currentFileSha = null;
+        setCloudStatus('offline', '未登入');
+        closeCloudModal();
+        showToast('已登出並清除本機密碼紀錄');
+      });
+    }
+
+    // 從雲端拉取最新資料
+    async function pullFromCloud(notify = false) {
+      const token = localStorage.getItem(GH_TOKEN_KEY);
+      const repo = DEFAULT_REPO;
+      const owner = localStorage.getItem(GH_OWNER_KEY);
+      if (!token || !owner) return;
+
+      setCloudStatus('syncing', '同步中...');
+      try {
+        const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${DB_PATH}?t=${Date.now()}`, {
+          headers: {
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json'
+          }
+        });
+        if (res.status === 404) {
+          currentFileSha = null;
+          await saveDB();
+          return;
+        }
+        if (!res.ok) throw new Error(`讀取資料失敗 (${res.status})`);
+        const data = await res.json();
+        currentFileSha = data.sha;
+
+        let rawText = '';
+        if (data.content) {
+          rawText = base64ToUtf8(data.content);
+        } else if (data.git_url) {
+          const blobRes = await fetch(data.git_url, {
+            headers: {
+              'Authorization': `token ${token}`,
+              'Accept': 'application/vnd.github.v3+json'
+            }
+          });
+          if (!blobRes.ok) throw new Error('讀取大型資料庫失敗');
+          const blobData = await blobRes.json();
+          rawText = base64ToUtf8(blobData.content);
+        }
+
+        if (rawText) {
+          const parsed = JSON.parse(rawText);
+          db = {
+            coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
+            promos: Array.isArray(parsed.promos) ? parsed.promos : [],
+            spots: Array.isArray(parsed.spots) ? parsed.spots : []
+          };
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          } catch (storageErr) {
+            console.warn('本機快取容量不足，僅保留雲端讀取:', storageErr);
+          }
+          render();
+        }
+        setCloudStatus('synced', '已同步');
+        if (notify) showToast('已從雲端更新最新資料！');
+      } catch (e) {
+        console.error(e);
+        setCloudStatus('error', '同步失敗');
+        if (notify) showToast('雲端同步失敗：' + e.message);
+        throw e;
+      }
+    }
+
+    // 推送資料至雲端
+    async function saveDB() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {
+        console.warn('本機快取已滿，將直接寫入雲端');
+      }
+
+      const token = localStorage.getItem(GH_TOKEN_KEY);
+      const repo = DEFAULT_REPO;
+      const owner = localStorage.getItem(GH_OWNER_KEY);
+      if (!token || !owner) {
+        showToast('已暫存於本機（尚未登入）');
+        return;
+      }
+
+      setCloudStatus('syncing', '儲存中...');
+      try {
+        if (!currentFileSha) {
+          const checkRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${DB_PATH}?t=${Date.now()}`, {
+            headers: {
+              'Authorization': `token ${token}`,
+              'Accept': 'application/vnd.github.v3+json'
+            }
+          });
+          if (checkRes.ok) {
+            const checkData = await checkRes.json();
+            currentFileSha = checkData.sha;
+          }
+        }
+
+        const payload = {
+          message: `Update db.json (${new Date().toISOString()})`,
+          content: utf8ToBase64(JSON.stringify(db, null, 2))
+        };
+        if (currentFileSha) payload.sha = currentFileSha;
+
+        const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${DB_PATH}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`上傳失敗 (${res.status})`);
+        const resData = await res.json();
+        if (resData.content && resData.content.sha) {
+          currentFileSha = resData.content.sha;
+        }
+        setCloudStatus('synced', '已同步');
+      } catch (e) {
+        currentFileSha = null;
+        setCloudStatus('error', '上傳失敗');
+        showToast('雲端同步失敗！請檢查網路連線');
       }
     }
 
@@ -453,7 +711,7 @@
     }
     function closeConfirmModal() { document.getElementById('confirmModal').classList.add('hidden'); }
 
-    // 更新頂部雲端連線狀態指示燈
+    // 更新頂部連線狀態指示燈
     function setCloudStatus(state, text) {
       const dot = document.getElementById('cloudStatusDot');
       const label = document.getElementById('cloudStatusText');
@@ -480,230 +738,6 @@
         dot.className += 'bg-slate-400';
         btn.className += 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
         refreshBtn.classList.add('hidden');
-      }
-    }
-
-    // 解析 Gist 檔案內容（支援超過 1MB 被截斷時自動透過 raw_url 下載完整檔案）
-    async function extractGistFileContent(fileObj) {
-      if (!fileObj) return null;
-      if (fileObj.truncated && fileObj.raw_url) {
-        const rawRes = await fetch(`${fileObj.raw_url}?t=${Date.now()}`);
-        if (!rawRes.ok) throw new Error('無法讀取完整大型雲端資料庫 (raw_url)');
-        return await rawRes.text();
-      }
-      return fileObj.content || null;
-    }
-
-    // 初始化
-    async function init() {
-      initTheme();
-      setupPWA();
-      render();
-      const token = localStorage.getItem(GH_TOKEN_KEY);
-      const gistId = localStorage.getItem(GH_GIST_KEY);
-      if (token && gistId) {
-        await pullFromCloud(false);
-      } else {
-        setCloudStatus('offline', '設定雲端同步');
-        openCloudModal();
-      }
-    }
-
-    // 開啟/關閉雲端設定彈窗
-    function openCloudModal() {
-      const token = localStorage.getItem(GH_TOKEN_KEY) || '';
-      const gistId = localStorage.getItem(GH_GIST_KEY) || '';
-      document.getElementById('ghTokenInput').value = token;
-      document.getElementById('ghGistIdInput').value = gistId;
-      document.getElementById('cloudSetupError').classList.add('hidden');
-      document.getElementById('copyGistBtn').classList.toggle('hidden', !gistId);
-      document.getElementById('disconnectCloudBtn').classList.toggle('hidden', !token);
-      document.getElementById('cloudModal').classList.remove('hidden');
-    }
-    function closeCloudModal() { document.getElementById('cloudModal').classList.add('hidden'); }
-
-    function copyGistId() {
-      const val = document.getElementById('ghGistIdInput').value.trim();
-      if (!val) return;
-      const ta = document.createElement('textarea');
-      ta.value = val;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('已複製 Gist ID，可貼到其他裝置同步');
-    }
-
-    // 連線或建立 GitHub 私人 Gist
-    async function connectCloud() {
-      const token = document.getElementById('ghTokenInput').value.trim();
-      let rawGistInput = document.getElementById('ghGistIdInput').value.trim();
-      let gistId = rawGistInput.includes('/') ? rawGistInput.split('/').filter(Boolean).pop() : rawGistInput;
-      document.getElementById('ghGistIdInput').value = gistId;
-
-      const errBox = document.getElementById('cloudSetupError');
-      const btn = document.getElementById('connectCloudBtn');
-
-      if (!token) {
-        errBox.textContent = '請輸入 GitHub Personal Access Token！';
-        errBox.classList.remove('hidden');
-        return;
-      }
-
-      errBox.classList.add('hidden');
-      btn.disabled = true;
-      btn.textContent = '連線驗證中...';
-
-      try {
-        if (!gistId) {
-          // 自動建立新的私人 Gist
-          const res = await fetch('https://api.github.com/gists', {
-            method: 'POST',
-            headers: {
-              'Authorization': `token ${token}`,
-              'Accept': 'application/vnd.github.v3+json',
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              description: '生活隨手記雲端資料庫（私人加密同步）',
-              public: false,
-              files: {
-                [GIST_FILENAME]: {
-                  content: JSON.stringify(db, null, 2)
-                }
-              }
-            })
-          });
-          if (res.status === 401) throw new Error('驗證失敗 (401)：GitHub Token 無效、已過期或已被系統自動撤銷，請重新產生 Classic Token。');
-          if (!res.ok) throw new Error('建立雲端資料庫失敗，請確認該 Token 有勾選 gist 權限。');
-          const data = await res.json();
-          gistId = data.id;
-          localStorage.setItem(GH_TOKEN_KEY, token);
-          localStorage.setItem(GH_GIST_KEY, gistId);
-          setCloudStatus('synced', '已同步雲端');
-          document.getElementById('ghGistIdInput').value = gistId;
-          document.getElementById('copyGistBtn').classList.remove('hidden');
-          document.getElementById('disconnectCloudBtn').classList.remove('hidden');
-          showToast('已自動建立私人雲端資料庫並完成連線！');
-        } else {
-          // 驗證並拉取現有 Gist
-          const checkRes = await fetch(`https://api.github.com/gists/${gistId}?t=${Date.now()}`, {
-            headers: {
-              'Authorization': `token ${token}`,
-              'Accept': 'application/vnd.github.v3+json'
-            }
-          });
-          if (checkRes.status === 401) throw new Error('驗證失敗 (401)：GitHub Token 無效或已被撤銷，請重新發行 ghp_ 開頭的金鑰。');
-          if (checkRes.status === 404) throw new Error('找不到資料庫 (404)：請確認使用的是 ghp_ 開頭的 Classic Token（非 Fine-grained），且有勾選 gist 權限。');
-          if (!checkRes.ok) throw new Error(`GitHub 連線異常 (HTTP ${checkRes.status})，請稍後再試。`);
-
-          localStorage.setItem(GH_TOKEN_KEY, token);
-          localStorage.setItem(GH_GIST_KEY, gistId);
-          await pullFromCloud(false);
-          closeCloudModal();
-          showToast('已成功連線至雲端資料庫！');
-        }
-      } catch (err) {
-        errBox.textContent = err.message;
-        errBox.classList.remove('hidden');
-        setCloudStatus('error', '連線失敗');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '儲存並連線雲端';
-      }
-    }
-
-    function disconnectCloud() {
-      showConfirm('確定要解除此裝置的雲端綁定嗎？（雲端上的資料不會被刪除）', () => {
-        localStorage.removeItem(GH_TOKEN_KEY);
-        localStorage.removeItem(GH_GIST_KEY);
-        setCloudStatus('offline', '未連線雲端');
-        closeCloudModal();
-        showToast('已解除雲端綁定');
-      });
-    }
-
-    // 從 GitHub Gist 拉取最新資料
-    async function pullFromCloud(notify = false) {
-      const token = localStorage.getItem(GH_TOKEN_KEY);
-      const gistId = localStorage.getItem(GH_GIST_KEY);
-      if (!token || !gistId) return;
-
-      setCloudStatus('syncing', '同步中...');
-      try {
-        const res = await fetch(`https://api.github.com/gists/${gistId}?t=${Date.now()}`, {
-          headers: {
-            'Authorization': `token ${token}`,
-            'Accept': 'application/vnd.github.v3+json'
-          }
-        });
-        if (!res.ok) throw new Error(`讀取雲端失敗 (HTTP ${res.status})`);
-        const data = await res.json();
-        const fileObj = data.files && data.files[GIST_FILENAME];
-        const rawText = await extractGistFileContent(fileObj);
-        if (rawText) {
-          const parsed = JSON.parse(rawText);
-          db = {
-            coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
-            promos: Array.isArray(parsed.promos) ? parsed.promos : [],
-            spots: Array.isArray(parsed.spots) ? parsed.spots : []
-          };
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-          } catch (storageErr) {
-            console.warn('本機快取容量不足，僅保留雲端記憶體讀取:', storageErr);
-          }
-          render();
-        }
-        setCloudStatus('synced', '已同步雲端');
-        if (notify) showToast('已從雲端更新最新資料！');
-      } catch (e) {
-        console.error(e);
-        setCloudStatus('error', '同步失敗');
-        if (notify) showToast('雲端同步失敗：' + e.message);
-        throw e;
-      }
-    }
-
-    // 推送資料至 GitHub Gist
-    async function saveDB() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-      } catch (e) {
-        console.warn('本機快取已滿，將直接寫入雲端');
-      }
-
-      const token = localStorage.getItem(GH_TOKEN_KEY);
-      const gistId = localStorage.getItem(GH_GIST_KEY);
-      if (!token || !gistId) {
-        showToast('已暫存於本機（尚未設定雲端同步）');
-        return;
-      }
-
-      setCloudStatus('syncing', '上傳雲端...');
-      try {
-        const res = await fetch(`https://api.github.com/gists/${gistId}`, {
-          method: 'PATCH',
-          headers: {
-            'Authorization': `token ${token}`,
-            'Accept': 'application/vnd.github.v3+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            files: {
-              [GIST_FILENAME]: {
-                content: JSON.stringify(db, null, 2)
-              }
-            }
-          })
-        });
-        if (!res.ok) throw new Error(`上傳失敗 (HTTP ${res.status})`);
-        setCloudStatus('synced', '已同步雲端');
-      } catch (e) {
-        setCloudStatus('error', '上傳失敗');
-        showToast('雲端上傳失敗！請檢查網路連線');
       }
     }
 
@@ -775,6 +809,13 @@
       document.getElementById('fEndDate').required = (currentTab === 'promos');
 
       const titles = { coupons: '票券兌換', promos: '限時優惠', spots: '口袋名單' };
+      const imageLabels = {
+        coupons: '📸 票券截圖 / QR Code（自動壓縮省空間）',
+        promos: '📸 活動海報 / 優惠截圖（自動壓縮省空間）',
+        spots: '📸 店家外觀 / 菜單照片（自動壓縮省空間）'
+      };
+      document.getElementById('fImageLabel').textContent = imageLabels[currentTab];
+
       const actionLabel = !item ? '新增' : (isDuplicate ? '複製新增' : '編輯');
       document.getElementById('modalTitle').textContent = actionLabel + titles[currentTab];
 
@@ -786,6 +827,11 @@
       if (item) {
         document.getElementById('fTitle').value = item.title || '';
         document.getElementById('fNote').value = item.note || '';
+        if (!isDuplicate && item.image) {
+          currentImageBase64 = item.image;
+          document.getElementById('imagePreview').src = item.image;
+          document.getElementById('imagePreviewBox').classList.remove('hidden');
+        }
         if (currentTab === 'coupons') {
           const savedPlat = item.platform || 'Momo';
           if (PRESET_PLATFORMS.includes(savedPlat)) {
@@ -800,11 +846,6 @@
 
           if (!isDuplicate) {
             document.getElementById('fCode').value = item.code || '';
-            if (item.image) {
-              currentImageBase64 = item.image;
-              document.getElementById('imagePreview').src = item.image;
-              document.getElementById('imagePreviewBox').classList.remove('hidden');
-            }
           }
         } else if (currentTab === 'promos') {
           document.getElementById('fStartDate').value = item.startDate || '';
@@ -834,9 +875,13 @@
         id,
         title: document.getElementById('fTitle').value.trim(),
         note: document.getElementById('fNote').value.trim(),
+        image: currentImageBase64,
         done: existing ? existing.done : false,
         createdAt: existing ? existing.createdAt : Date.now()
       };
+      if (existing && existing.doneAt) {
+        base.doneAt = existing.doneAt;
+      }
 
       if (currentTab === 'coupons') {
         const selectedPlatform = document.getElementById('fPlatform').value;
@@ -846,8 +891,7 @@
         Object.assign(base, {
           platform: finalPlatform,
           expiry: document.getElementById('fExpiry').value,
-          code: document.getElementById('fCode').value.trim(),
-          image: currentImageBase64
+          code: document.getElementById('fCode').value.trim()
         });
       } else if (currentTab === 'promos') {
         Object.assign(base, {
@@ -876,11 +920,41 @@
 
     async function toggleDone(id) {
       const item = db[currentTab].find(x => x.id === id);
-      if (item) {
-        item.done = !item.done;
-        render();
-        await saveDB();
+      if (!item) return;
+
+      const actionLabels = {
+        coupons: { mark: '標記已用', restore: '恢復未用', timeLabel: '兌換時間' },
+        promos: { mark: '標記已參加', restore: '恢復進行', timeLabel: '參加時間' },
+        spots: { mark: '標記已去過', restore: '恢復未造訪', timeLabel: '造訪時間' }
+      };
+      const labels = actionLabels[currentTab];
+
+      if (!item.done) {
+        showConfirm(`確定要將「${item.title}」${labels.mark}嗎？`, async () => {
+          item.done = true;
+          item.doneAt = formatDateTime(new Date());
+          render();
+          await saveDB();
+          showToast(`已${labels.mark}（${item.doneAt}）`);
+        });
+      } else {
+        showConfirm(`確定要將「${item.title}」${labels.restore}嗎？`, async () => {
+          item.done = false;
+          delete item.doneAt;
+          render();
+          await saveDB();
+          showToast(`已${labels.restore}`);
+        });
       }
+    }
+
+    function formatDateTime(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d} ${hh}:${mm}`;
     }
 
     function deleteItem(id) {
@@ -973,6 +1047,7 @@
                     <code class="text-xs font-mono text-slate-700 dark:text-slate-200 truncate">${item.code}</code>
                     <button onclick="copyCode('${item.code.replace(/'/g, "\\'")}')" class="text-xs text-blue-600 dark:text-blue-400 font-semibold ml-2 shrink-0">複製</button>
                   </div>` : ''}
+                ${item.done && item.doneAt ? `<p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-2">🕒 兌換時間：${item.doneAt}</p>` : ''}
                 ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-amber-50/60 dark:bg-amber-950/30 px-2.5 py-1.5 rounded-lg">${item.note}</p>` : ''}
               </div>
               <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
@@ -1001,18 +1076,27 @@
           return `
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between ${item.done ? 'opacity-60' : ''}">
               <div>
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${item.title}</span>
-                  ${badgeHtml}
+                <div class="flex justify-between items-start gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${item.title}</span>
+                      ${badgeHtml}
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">期間：${item.startDate || '即日起'} ～ ${item.endDate}</p>
+                  </div>
+                  ${item.image ? `<img src="${item.image}" onclick="openQrLightbox('${item.image}', '${item.title.replace(/'/g, "\\'")}')" class="w-14 h-14 rounded-xl object-cover border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0" title="點擊放大檢視" />` : ''}
                 </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">期間：${item.startDate || '即日起'} ～ ${item.endDate}</p>
                 ${item.promoDetail ? `<p class="text-sm text-orange-700 dark:text-orange-400 font-medium mt-1.5">🎁 ${item.promoDetail}</p>` : ''}
+                ${item.done && item.doneAt ? `<p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-2">🕒 參加時間：${item.doneAt}</p>` : ''}
                 ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">${item.note}</p>` : ''}
               </div>
               <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
-                <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' : 'bg-orange-50 dark:bg-orange-950/70 text-orange-600 dark:text-orange-400 font-semibold'}">
-                  ${item.done ? '↩️ 恢復進行' : '✅ 標記已參加'}
-                </button>
+                <div class="flex gap-1.5">
+                  <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' : 'bg-orange-50 dark:bg-orange-950/70 text-orange-600 dark:text-orange-400 font-semibold'}">
+                    ${item.done ? '↩️ 恢復進行' : '✅ 標記已參加'}
+                  </button>
+                  ${item.image ? `<button onclick="openQrLightbox('${item.image}', '${item.title.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">🔍 圖片</button>` : ''}
+                </div>
                 <div class="flex gap-2.5 text-slate-400 dark:text-slate-500">
                   <button onclick='openFormModal(${serializedItem})' class="hover:text-blue-600 dark:hover:text-blue-400">編輯</button>
                   <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600 dark:hover:text-rose-400">刪除</button>
@@ -1026,22 +1110,31 @@
           return `
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between ${item.done ? 'opacity-60' : ''}">
               <div>
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex justify-between items-start gap-2">
                   <div>
-                    <span class="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md mr-1.5">${item.category}</span>
-                    <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${item.title}</span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">${item.category}</span>
+                      <span class="font-bold text-base text-slate-900 dark:text-white ${item.done ? 'line-through' : ''}">${item.title}</span>
+                    </div>
+                    ${item.area ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">區域：${item.area}</p>` : ''}
                   </div>
-                  <a href="${mapLink}" target="_blank" class="text-xs bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1.5 rounded-xl font-semibold shrink-0">
-                    📍 導航
-                  </a>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${item.image ? `<img src="${item.image}" onclick="openQrLightbox('${item.image}', '${item.title.replace(/'/g, "\\'")}')" class="w-14 h-14 rounded-xl object-cover border border-slate-200 dark:border-slate-700 cursor-pointer" title="點擊放大檢視" />` : ''}
+                    <a href="${mapLink}" target="_blank" class="text-xs bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1.5 rounded-xl font-semibold">
+                      📍 導航
+                    </a>
+                  </div>
                 </div>
-                ${item.area ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">區域：${item.area}</p>` : ''}
+                ${item.done && item.doneAt ? `<p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-2">🕒 造訪時間：${item.doneAt}</p>` : ''}
                 ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">${item.note}</p>` : ''}
               </div>
               <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
-                <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' : 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 font-semibold'}">
-                  ${item.done ? '⭐ 已造訪過' : '🚩 標記已去過'}
-                </button>
+                <div class="flex gap-1.5">
+                  <button onclick="toggleDone('${item.id}')" class="px-2.5 py-1 rounded-lg ${item.done ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' : 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 font-semibold'}">
+                    ${item.done ? '⭐ 已造訪過' : '🚩 標記已去過'}
+                  </button>
+                  ${item.image ? `<button onclick="openQrLightbox('${item.image}', '${item.title.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">🔍 圖片</button>` : ''}
+                </div>
                 <div class="flex gap-2.5 text-slate-400 dark:text-slate-500">
                   <button onclick='openFormModal(${serializedItem})' class="hover:text-blue-600 dark:hover:text-blue-400">編輯</button>
                   <button onclick="deleteItem('${item.id}')" class="hover:text-rose-600 dark:hover:text-rose-400">刪除</button>
