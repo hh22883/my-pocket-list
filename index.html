@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>生活隨手記｜雲端同步版</title>
+  <title>生活隨手記｜票券・優惠・口袋名單</title>
   <!-- PWA 手機桌面安裝與全螢幕設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -34,7 +34,7 @@
         <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">生活隨手記</h1>
       </div>
       <div class="flex items-center gap-1.5">
-        <!-- 深色 / 淺色主題隨時切換按鈕 -->
+        <!-- 亮色 / 暗色主題隨時切換按鈕 -->
         <button onclick="toggleTheme()" id="themeToggleBtn" title="隨時切換亮色/暗色主題" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1 transition">
           <span id="themeIcon">🌙</span>
           <span id="themeLabel">暗色</span>
@@ -43,13 +43,13 @@
         <button onclick="openInstallModal()" id="installAppBtn" title="安裝到手機桌面" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 flex items-center gap-1 transition">
           <span>📲</span><span class="hidden sm:inline">安裝 App</span>
         </button>
-        <!-- 雲端同步狀態與設定按鈕 -->
+        <!-- 系統登入與同步狀態按鈕 -->
         <button onclick="openCloudModal()" id="cloudBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
           <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="cloudStatusText">未連線私人庫</span>
+          <span id="cloudStatusText">未登入</span>
         </button>
-        <!-- 手動重新拉取雲端資料 -->
-        <button onclick="pullFromCloud(true)" id="refreshBtn" title="立即從雲端同步" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm hidden">
+        <!-- 手動重新同步資料 -->
+        <button onclick="pullFromCloud(true)" id="refreshBtn" title="立即同步資料" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm hidden">
           🔄
         </button>
       </div>
@@ -71,7 +71,7 @@
 
   <!-- 即將到期警示橫幅 -->
   <div id="urgentBanner" class="max-w-4xl mx-auto px-4 mt-3 hidden">
-    <div class="bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-20px-3.5 py-2.5 rounded-xl text-xs flex items-center justify-between px-3.5">
+    <div class="bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 py-2.5 rounded-xl text-xs flex items-center justify-between px-3.5">
       <span id="urgentText" class="font-medium"></span>
       <button onclick="switchTab('coupons')" class="underline font-bold ml-2 shrink-0">查看</button>
     </div>
@@ -150,7 +150,7 @@
               class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-100" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">📸 票券截圖 / QR Code（自動極致壓縮省空間）</label>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">📸 票券截圖 / QR Code（自動壓縮省空間）</label>
             <input type="file" id="fImageInput" accept="image/*" onchange="handleImageUpload(event)"
               class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 dark:file:bg-blue-950 file:text-blue-700 dark:file:text-blue-300 hover:file:bg-blue-100" />
             <div id="imagePreviewBox" class="mt-2 hidden relative inline-block">
@@ -228,41 +228,36 @@
     </div>
   </div>
 
-  <!-- GitHub 私人倉庫雲端同步設定彈窗 -->
+  <!-- 隱私密碼驗證設定彈窗 -->
   <div id="cloudModal" class="fixed inset-0 bg-black/60 z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-md rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg text-slate-900 dark:text-white">🔒 GitHub 私人倉庫同步</h3>
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">🔒 系統登入驗證</h3>
         <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl">✕</button>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        資料將儲存在您 GitHub 帳號底下的 <strong>Private Repository（私人上鎖倉庫）</strong> 中。即使有人知道網址也無法開啟（顯示 404），必須驗證您的個人 Token 才能讀取。
+        本系統為個人專屬隨手記，請輸入您的<strong>專屬存取密碼</strong>以解鎖並同步您的雲端資料。在其他手機或電腦輸入相同密碼即可自動跨裝置同步。
       </p>
 
       <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">1. GitHub Personal Access Token (Classic) *</label>
-        <input type="password" id="ghTokenInput" placeholder="貼上 ghp_ 開頭的金鑰（需勾選 repo 權限）"
-          class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500" />
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">2. 私人倉庫名稱（多裝置填寫相同名稱即自動同步）</label>
-        <input type="text" id="ghRepoInput" value="life-pocket-private-db" placeholder="預設：life-pocket-private-db"
-          class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500" />
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">請輸入密碼 *</label>
+        <input type="password" id="ghTokenInput" placeholder="請輸入您的專屬密碼"
+          class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+          onkeydown="if(event.key==='Enter') connectCloud()" />
       </div>
 
       <div id="cloudSetupError" class="text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 p-2.5 rounded-xl hidden"></div>
 
       <div class="pt-1 flex flex-col gap-2">
         <button onclick="connectCloud()" id="connectCloudBtn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow">
-          儲存並連線私人倉庫
+          驗證並進入系統
         </button>
         <button onclick="disconnectCloud()" id="disconnectCloudBtn" class="w-full py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl hidden">
-          解除此裝置的雲端綁定
+          登出並清除此裝置的密碼紀錄
         </button>
       </div>
 
-      <!-- 進階資料匯出（整合原備份功能） -->
+      <!-- 進階資料匯出與還原 -->
       <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
         <span>進階備份（JSON 檔案）</span>
         <div class="flex gap-3">
@@ -329,9 +324,9 @@
   <script>
     const STORAGE_KEY = 'life_pocket_data_v4';
     const GH_TOKEN_KEY = 'life_pocket_gh_token';
-    const GH_REPO_KEY = 'life_pocket_gh_repo';
     const GH_OWNER_KEY = 'life_pocket_gh_owner';
     const THEME_KEY = 'life_pocket_theme';
+    const DEFAULT_REPO = 'life-pocket-private-db';
     const DB_PATH = 'db.json';
     const PRESET_PLATFORMS = ['Momo', '7-11', '全家', '麥當勞', 'Mos', '星巴克'];
 
@@ -339,12 +334,43 @@
     let currentImageBase64 = '';
     let deferredPrompt = null;
     let currentFileSha = null;
-    let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { coupons: [], promos: [], spots: [] };
+    let db = { coupons: [], promos: [], spots: [] };
 
-    // 主題初始化與隨時切換
+    try {
+      const cached = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (cached && typeof cached === 'object') {
+        db = {
+          coupons: Array.isArray(cached.coupons) ? cached.coupons : [],
+          promos: Array.isArray(cached.promos) ? cached.promos : [],
+          spots: Array.isArray(cached.spots) ? cached.spots : []
+        };
+      }
+    } catch (e) {}
+
+    // UTF-8 與 Base64 安全互轉（支援中文與表情符號）
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binString = '';
+      for (let i = 0; i < bytes.length; i++) {
+        binString += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binString);
+    }
+
+    function base64ToUtf8(base64) {
+      const clean = base64.replace(/\s/g, '');
+      const binString = atob(clean);
+      const bytes = new Uint8Array(binString.length);
+      for (let i = 0; i < binString.length; i++) {
+        bytes[i] = binString.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    // 亮色 / 暗色主題初始化與隨時切換
     function initTheme() {
       const savedTheme = localStorage.getItem(THEME_KEY);
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
       applyTheme(isDark);
     }
@@ -359,30 +385,15 @@
 
     function toggleTheme() {
       const isCurrentlyDark = document.documentElement.classList.contains('dark');
-      const nextIsDark = !isCurrentlyDark;
-      localStorage.setItem(THEME_KEY, nextIsDark ? 'dark' : 'light');
-      applyTheme(nextIsDark);
-      showToast(nextIsDark ? '已切換為暗色主題' : '已切換為亮色主題');
+      const nextDark = !isCurrentlyDark;
+      localStorage.setItem(THEME_KEY, nextDark ? 'dark' : 'light');
+      applyTheme(nextDark);
     }
 
-    // 切換自訂兌換通路輸入框
+    // 兌換通路「其他」自訂欄位切換
     function toggleCustomPlatform() {
       const val = document.getElementById('fPlatform').value;
       document.getElementById('customPlatformBox').classList.toggle('hidden', val !== '其他');
-    }
-
-    // UTF-8 安全的 Base64 編解碼（供 GitHub Contents API 使用）
-    function utf8ToBase64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
-    }
-    function base64ToUtf8(b64) {
-      const bin = atob(b64.replace(/\s/g, ''));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new TextDecoder().decode(bytes);
     }
 
     // 初始化
@@ -391,61 +402,55 @@
       setupPWA();
       render();
       const token = localStorage.getItem(GH_TOKEN_KEY);
-      const repo = localStorage.getItem(GH_REPO_KEY);
       const owner = localStorage.getItem(GH_OWNER_KEY);
-      if (token && repo && owner) {
+      if (token && owner) {
         await pullFromCloud(false);
       } else {
-        setCloudStatus('offline', '設定私人倉庫');
+        setCloudStatus('offline', '請先登入');
         openCloudModal();
       }
     }
 
-    // 開啟/關閉雲端設定彈窗
+    // 開啟/關閉登入設定彈窗
     function openCloudModal() {
       const token = localStorage.getItem(GH_TOKEN_KEY) || '';
-      const repo = localStorage.getItem(GH_REPO_KEY) || 'life-pocket-private-db';
       document.getElementById('ghTokenInput').value = token;
-      document.getElementById('ghRepoInput').value = repo;
       document.getElementById('cloudSetupError').classList.add('hidden');
       document.getElementById('disconnectCloudBtn').classList.toggle('hidden', !token);
       document.getElementById('cloudModal').classList.remove('hidden');
     }
     function closeCloudModal() { document.getElementById('cloudModal').classList.add('hidden'); }
 
-    // 連線或自動建立 GitHub 私人倉庫（Private Repository）
+    // 驗證密碼並自動連線私人資料庫
     async function connectCloud() {
       const token = document.getElementById('ghTokenInput').value.trim();
-      const repoName = document.getElementById('ghRepoInput').value.trim() || 'life-pocket-private-db';
-      document.getElementById('ghRepoInput').value = repoName;
+      const repoName = DEFAULT_REPO;
 
       const errBox = document.getElementById('cloudSetupError');
       const btn = document.getElementById('connectCloudBtn');
 
       if (!token) {
-        errBox.textContent = '請輸入 GitHub Personal Access Token！';
+        errBox.textContent = '請輸入密碼！';
         errBox.classList.remove('hidden');
         return;
       }
 
       errBox.classList.add('hidden');
       btn.disabled = true;
-      btn.textContent = '連線驗證中...';
+      btn.textContent = '密碼驗證中...';
 
       try {
-        // 1. 取得目前 Token 對應的 GitHub 帳號名稱
         const userRes = await fetch('https://api.github.com/user', {
           headers: {
             'Authorization': `token ${token}`,
             'Accept': 'application/vnd.github.v3+json'
           }
         });
-        if (userRes.status === 401) throw new Error('驗證失敗 (401)：Token 無效或已過期，請重新產生 Classic Token。');
-        if (!userRes.ok) throw new Error(`無法取得帳號資訊 (HTTP ${userRes.status})`);
+        if (userRes.status === 401) throw new Error('密碼錯誤或已失效，請重新確認後再試。');
+        if (!userRes.ok) throw new Error(`驗證連線異常 (${userRes.status})，請稍後再試。`);
         const userData = await userRes.json();
         const owner = userData.login;
 
-        // 2. 檢查私人倉庫是否已存在
         const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repoName}`, {
           headers: {
             'Authorization': `token ${token}`,
@@ -454,7 +459,6 @@
         });
 
         if (repoRes.status === 404) {
-          // 自動建立 Private（私人上鎖）倉庫
           const createRes = await fetch('https://api.github.com/user/repos', {
             method: 'POST',
             headers: {
@@ -470,57 +474,54 @@
             })
           });
           if (!createRes.ok) {
-            throw new Error('建立私人倉庫失敗：請確認您的 Classic Token 有勾選「repo」完整權限！');
+            throw new Error('初始化失敗：密碼權限不足，請確認金鑰權限設定。');
           }
           localStorage.setItem(GH_TOKEN_KEY, token);
-          localStorage.setItem(GH_REPO_KEY, repoName);
           localStorage.setItem(GH_OWNER_KEY, owner);
           currentFileSha = null;
           await saveDB();
           closeCloudModal();
-          showToast('已自動建立 Private 私人倉庫並完成連線！');
+          showToast('密碼驗證成功，已建立專屬雲端資料空間！');
         } else if (repoRes.ok) {
           const repoData = await repoRes.json();
           if (!repoData.private) {
-            throw new Error('安全警告：該倉庫目前為公開（Public），請改用其他倉庫名稱以確保資料私密！');
+            throw new Error('安全警告：雲端空間權限異常，已停止連線以保護資料。');
           }
           localStorage.setItem(GH_TOKEN_KEY, token);
-          localStorage.setItem(GH_REPO_KEY, repoName);
           localStorage.setItem(GH_OWNER_KEY, owner);
           await pullFromCloud(false);
           closeCloudModal();
-          showToast('已成功連線至私人倉庫！');
+          showToast('密碼驗證成功，已同步最新資料！');
         } else {
-          throw new Error(`無法存取倉庫 (HTTP ${repoRes.status})，請確認 Token 勾選了 repo 權限。`);
+          throw new Error(`連線驗證失敗 (${repoRes.status})，請檢查密碼權限。`);
         }
       } catch (err) {
         errBox.textContent = err.message;
         errBox.classList.remove('hidden');
-        setCloudStatus('error', '連線失敗');
+        setCloudStatus('error', '驗證失敗');
       } finally {
         btn.disabled = false;
-        btn.textContent = '儲存並連線私人倉庫';
+        btn.textContent = '驗證並進入系統';
       }
     }
 
     function disconnectCloud() {
-      showConfirm('確定要解除此裝置的私人倉庫綁定嗎？（雲端上的資料不會被刪除）', () => {
+      showConfirm('確定要登出並清除此裝置的密碼紀錄嗎？（雲端上的資料不會被刪除）', () => {
         localStorage.removeItem(GH_TOKEN_KEY);
-        localStorage.removeItem(GH_REPO_KEY);
         localStorage.removeItem(GH_OWNER_KEY);
         currentFileSha = null;
-        setCloudStatus('offline', '未連線私人庫');
+        setCloudStatus('offline', '未登入');
         closeCloudModal();
-        showToast('已解除私人倉庫綁定');
+        showToast('已登出並清除本機密碼紀錄');
       });
     }
 
-    // 從 GitHub Private Repository 拉取最新資料
+    // 從雲端拉取最新資料
     async function pullFromCloud(notify = false) {
       const token = localStorage.getItem(GH_TOKEN_KEY);
-      const repo = localStorage.getItem(GH_REPO_KEY);
+      const repo = DEFAULT_REPO;
       const owner = localStorage.getItem(GH_OWNER_KEY);
-      if (!token || !repo || !owner) return;
+      if (!token || !owner) return;
 
       setCloudStatus('syncing', '同步中...');
       try {
@@ -531,12 +532,11 @@
           }
         });
         if (res.status === 404) {
-          // 倉庫剛建立尚無 db.json，直接初始化上傳
           currentFileSha = null;
           await saveDB();
           return;
         }
-        if (!res.ok) throw new Error(`讀取私人倉庫失敗 (HTTP ${res.status})`);
+        if (!res.ok) throw new Error(`讀取資料失敗 (${res.status})`);
         const data = await res.json();
         currentFileSha = data.sha;
 
@@ -544,7 +544,6 @@
         if (data.content) {
           rawText = base64ToUtf8(data.content);
         } else if (data.git_url) {
-          // 檔案超過 1MB 時改用 Git Blobs API 讀取完整內容
           const blobRes = await fetch(data.git_url, {
             headers: {
               'Authorization': `token ${token}`,
@@ -570,17 +569,17 @@
           }
           render();
         }
-        setCloudStatus('synced', '私人庫已同步');
-        if (notify) showToast('已從私人倉庫更新最新資料！');
+        setCloudStatus('synced', '已同步');
+        if (notify) showToast('已從雲端更新最新資料！');
       } catch (e) {
         console.error(e);
         setCloudStatus('error', '同步失敗');
-        if (notify) showToast('私人倉庫同步失敗：' + e.message);
+        if (notify) showToast('雲端同步失敗：' + e.message);
         throw e;
       }
     }
 
-    // 推送資料至 GitHub Private Repository
+    // 推送資料至雲端
     async function saveDB() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -589,16 +588,15 @@
       }
 
       const token = localStorage.getItem(GH_TOKEN_KEY);
-      const repo = localStorage.getItem(GH_REPO_KEY);
+      const repo = DEFAULT_REPO;
       const owner = localStorage.getItem(GH_OWNER_KEY);
-      if (!token || !repo || !owner) {
-        showToast('已暫存於本機（尚未設定私人倉庫）');
+      if (!token || !owner) {
+        showToast('已暫存於本機（尚未登入）');
         return;
       }
 
-      setCloudStatus('syncing', '上傳私人庫...');
+      setCloudStatus('syncing', '儲存中...');
       try {
-        // 若尚未取得檔案 sha，先查詢一次避免衝突
         if (!currentFileSha) {
           const checkRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${DB_PATH}?t=${Date.now()}`, {
             headers: {
@@ -627,16 +625,16 @@
           },
           body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error(`上傳失敗 (HTTP ${res.status})`);
+        if (!res.ok) throw new Error(`上傳失敗 (${res.status})`);
         const resData = await res.json();
         if (resData.content && resData.content.sha) {
           currentFileSha = resData.content.sha;
         }
-        setCloudStatus('synced', '私人庫已同步');
+        setCloudStatus('synced', '已同步');
       } catch (e) {
         currentFileSha = null;
         setCloudStatus('error', '上傳失敗');
-        showToast('私人倉庫上傳失敗！請檢查網路連線');
+        showToast('雲端同步失敗！請檢查網路連線');
       }
     }
 
@@ -711,7 +709,7 @@
     }
     function closeConfirmModal() { document.getElementById('confirmModal').classList.add('hidden'); }
 
-    // 更新頂部雲端連線狀態指示燈
+    // 更新頂部連線狀態指示燈
     function setCloudStatus(state, text) {
       const dot = document.getElementById('cloudStatusDot');
       const label = document.getElementById('cloudStatusText');
