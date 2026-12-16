@@ -908,11 +908,41 @@
 
     async function toggleDone(id) {
       const item = db[currentTab].find(x => x.id === id);
-      if (item) {
-        item.done = !item.done;
-        render();
-        await saveDB();
+      if (!item) return;
+
+      const actionLabels = {
+        coupons: { mark: '標記已用', restore: '恢復未用', timeLabel: '兌換時間' },
+        promos: { mark: '標記已參加', restore: '恢復進行', timeLabel: '參加時間' },
+        spots: { mark: '標記已去過', restore: '恢復未造訪', timeLabel: '造訪時間' }
+      };
+      const labels = actionLabels[currentTab];
+
+      if (!item.done) {
+        showConfirm(`確定要將「${item.title}」${labels.mark}嗎？`, async () => {
+          item.done = true;
+          item.doneAt = formatDateTime(new Date());
+          render();
+          await saveDB();
+          showToast(`已${labels.mark}（${item.doneAt}）`);
+        });
+      } else {
+        showConfirm(`確定要將「${item.title}」${labels.restore}嗎？`, async () => {
+          item.done = false;
+          delete item.doneAt;
+          render();
+          await saveDB();
+          showToast(`已${labels.restore}`);
+        });
       }
+    }
+
+    function formatDateTime(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d} ${hh}:${mm}`;
     }
 
     function deleteItem(id) {
@@ -1005,6 +1035,7 @@
                     <code class="text-xs font-mono text-slate-700 dark:text-slate-200 truncate">${item.code}</code>
                     <button onclick="copyCode('${item.code.replace(/'/g, "\\'")}')" class="text-xs text-blue-600 dark:text-blue-400 font-semibold ml-2 shrink-0">複製</button>
                   </div>` : ''}
+                ${item.done && item.doneAt ? `<p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-2">🕒 兌換時間：${item.doneAt}</p>` : ''}
                 ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-amber-50/60 dark:bg-amber-950/30 px-2.5 py-1.5 rounded-lg">${item.note}</p>` : ''}
               </div>
               <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
@@ -1039,6 +1070,7 @@
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">期間：${item.startDate || '即日起'} ～ ${item.endDate}</p>
                 ${item.promoDetail ? `<p class="text-sm text-orange-700 dark:text-orange-400 font-medium mt-1.5">🎁 ${item.promoDetail}</p>` : ''}
+                ${item.done && item.doneAt ? `<p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-2">🕒 參加時間：${item.doneAt}</p>` : ''}
                 ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">${item.note}</p>` : ''}
               </div>
               <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
@@ -1068,6 +1100,7 @@
                   </a>
                 </div>
                 ${item.area ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">區域：${item.area}</p>` : ''}
+                ${item.done && item.doneAt ? `<p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-2">🕒 造訪時間：${item.doneAt}</p>` : ''}
                 ${item.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">${item.note}</p>` : ''}
               </div>
               <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
