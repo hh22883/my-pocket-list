@@ -39,6 +39,10 @@
           <span id="themeIcon">🌙</span>
           <span id="themeLabel">暗色</span>
         </button>
+        <!-- 系統維護管理按鈕（兌換通路 / 類型管理） -->
+        <button onclick="openSettingsModal()" title="維護管理（通路與分類排序）" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1 transition">
+          <span>⚙️</span><span class="hidden sm:inline">維護</span>
+        </button>
         <!-- 安裝至手機桌面按鈕 -->
         <button onclick="openInstallModal()" id="installAppBtn" title="安裝到手機桌面" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 flex items-center gap-1 transition">
           <span>📲</span><span class="hidden sm:inline">安裝 App</span>
@@ -120,16 +124,12 @@
         <div id="fields-coupons" class="space-y-3.5">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">兌換通路</label>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">兌換通路</label>
+                <button type="button" onclick="openSettingsModal('platforms')" class="text-[11px] text-blue-600 dark:text-blue-400 hover:underline">⚙️ 管理</button>
+              </div>
               <select id="fPlatform" onchange="toggleCustomPlatform()"
                 class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500">
-                <option value="Momo">Momo</option>
-                <option value="7-11">7-11</option>
-                <option value="全家">全家</option>
-                <option value="麥當勞">麥當勞</option>
-                <option value="Mos">Mos</option>
-                <option value="星巴克">星巴克</option>
-                <option value="其他">其他</option>
               </select>
             </div>
             <div>
@@ -174,13 +174,11 @@
         <div id="fields-spots" class="space-y-3.5 hidden">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">類型</label>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">類型</label>
+                <button type="button" onclick="openSettingsModal('categories')" class="text-[11px] text-blue-600 dark:text-blue-400 hover:underline">⚙️ 管理</button>
+              </div>
               <select id="fCategory" class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100">
-                <option value="美食餐廳">🍜 美食餐廳</option>
-                <option value="小吃飲料">🧋 小吃飲料</option>
-                <option value="咖啡甜點">☕ 咖啡甜點</option>
-                <option value="逛街採買">🛍️ 逛街採買</option>
-                <option value="其他地點">📍 其他地點</option>
               </select>
             </div>
             <div>
@@ -328,6 +326,51 @@
     </div>
   </div>
 
+  <!-- 維護管理彈窗（自訂兌換通路、口袋名單類型與排序） -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">⚙️ 系統維護管理</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl px-2">✕</button>
+      </div>
+
+      <!-- 維護項目切換頁籤 -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4 text-xs font-semibold">
+        <button type="button" id="stab-platforms" onclick="switchSettingsTab('platforms')" class="py-2 rounded-lg bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm transition">
+          🎫 兌換通路管理
+        </button>
+        <button type="button" id="stab-categories" onclick="switchSettingsTab('categories')" class="py-2 rounded-lg text-slate-600 dark:text-slate-400 transition">
+          🍴 口袋名單類型
+        </button>
+      </div>
+
+      <!-- 新增選項輸入列 -->
+      <form onsubmit="addSettingOption(event)" class="flex gap-2 mb-3">
+        <input type="text" id="newOptionInput" placeholder="輸入新通路名稱（如：全聯、LINE）..."
+          class="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500" />
+        <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shrink-0 shadow-sm">
+          ＋ 新增
+        </button>
+      </form>
+
+      <p class="text-[11px] text-slate-400 dark:text-slate-500 mb-2">
+        點擊 ▲ ▼ 可調整下拉選單顯示順序，點擊 ✏️ 可修改名稱（修改後自動同步雲端）。
+      </p>
+
+      <!-- 選項清單容器 -->
+      <div id="settingsListContainer" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[200px] max-h-[45vh]"></div>
+
+      <div class="pt-4 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <button type="button" onclick="resetDefaultSettings()" class="text-xs text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline">
+          恢復預設值
+        </button>
+        <button type="button" onclick="closeSettingsModal()" class="px-5 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-semibold">
+          完成關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 自訂通知與確認彈窗 -->
   <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900/95 dark:bg-slate-800 border border-slate-700 text-white text-xs px-4 py-2.5 rounded-full shadow-lg z-50 hidden transition-opacity"></div>
 
@@ -349,13 +392,32 @@
     const THEME_KEY = 'life_pocket_theme';
     const DEFAULT_REPO = 'life-pocket-private-db';
     const DB_PATH = 'db.json';
-    const PRESET_PLATFORMS = ['Momo', '7-11', '全家', '麥當勞', 'Mos', '星巴克'];
+    const DEFAULT_PLATFORMS = ['Momo', '7-11', '全家', '麥當勞', 'Mos', '星巴克'];
+    const DEFAULT_CATEGORIES = ['🍜 美食餐廳', '🧋 小吃飲料', '☕ 咖啡甜點', '🛍️ 逛街採買', '📍 其他地點'];
 
     let currentTab = 'coupons';
+    let currentSettingsTab = 'platforms';
     let currentImageBase64 = '';
     let deferredPrompt = null;
     let currentFileSha = null;
-    let db = { coupons: [], promos: [], spots: [] };
+    let db = {
+      coupons: [],
+      promos: [],
+      spots: [],
+      settings: {
+        platforms: [...DEFAULT_PLATFORMS],
+        categories: [...DEFAULT_CATEGORIES]
+      }
+    };
+
+    // 確保 settings 結構完整
+    function ensureSettings(data) {
+      const s = (data && typeof data.settings === 'object' && data.settings) ? data.settings : {};
+      return {
+        platforms: Array.isArray(s.platforms) && s.platforms.length > 0 ? s.platforms : [...DEFAULT_PLATFORMS],
+        categories: Array.isArray(s.categories) && s.categories.length > 0 ? s.categories : [...DEFAULT_CATEGORIES]
+      };
+    }
 
     try {
       const cached = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -363,10 +425,35 @@
         db = {
           coupons: Array.isArray(cached.coupons) ? cached.coupons : [],
           promos: Array.isArray(cached.promos) ? cached.promos : [],
-          spots: Array.isArray(cached.spots) ? cached.spots : []
+          spots: Array.isArray(cached.spots) ? cached.spots : [],
+          settings: ensureSettings(cached)
         };
       }
     } catch (e) {}
+
+    // 動態填充「兌換通路」與「口袋名單類型」下拉選單
+    function populateSelectOptions() {
+      const platSelect = document.getElementById('fPlatform');
+      if (platSelect) {
+        const currentVal = platSelect.value;
+        const list = db.settings.platforms;
+        platSelect.innerHTML = list.map(p => `<option value="${p.replace(/"/g, '&quot;')}">${p}</option>`).join('') +
+          `<option value="其他">其他</option>`;
+        if (currentVal && (list.includes(currentVal) || currentVal === '其他')) {
+          platSelect.value = currentVal;
+        }
+      }
+
+      const catSelect = document.getElementById('fCategory');
+      if (catSelect) {
+        const currentCat = catSelect.value;
+        const catList = db.settings.categories;
+        catSelect.innerHTML = catList.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+        if (currentCat && catList.includes(currentCat)) {
+          catSelect.value = currentCat;
+        }
+      }
+    }
 
     // UTF-8 與 Base64 安全互轉（支援中文與表情符號）
     function utf8ToBase64(str) {
@@ -421,6 +508,7 @@
     async function init() {
       initTheme();
       setupPWA();
+      populateSelectOptions();
       render();
       const token = localStorage.getItem(GH_TOKEN_KEY);
       const owner = localStorage.getItem(GH_OWNER_KEY);
@@ -581,8 +669,10 @@
           db = {
             coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
             promos: Array.isArray(parsed.promos) ? parsed.promos : [],
-            spots: Array.isArray(parsed.spots) ? parsed.spots : []
+            spots: Array.isArray(parsed.spots) ? parsed.spots : [],
+            settings: ensureSettings(parsed)
           };
+          populateSelectOptions();
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
           } catch (storageErr) {
@@ -908,6 +998,7 @@
 
     // 表單開關（isDuplicate = true 時複製票券資訊，但不帶入兌換序號與截圖）
     function openFormModal(item = null, isDuplicate = false) {
+      populateSelectOptions();
       document.getElementById('itemForm').reset();
       clearUploadedImage();
       document.getElementById('editId').value = (item && !isDuplicate) ? item.id : '';
@@ -929,8 +1020,10 @@
       document.getElementById('modalTitle').textContent = actionLabel + titles[currentTab];
 
       if (currentTab === 'coupons') {
-        document.getElementById('fPlatform').value = 'Momo';
+        document.getElementById('fPlatform').value = db.settings.platforms[0] || '其他';
         toggleCustomPlatform();
+      } else if (currentTab === 'spots') {
+        document.getElementById('fCategory').value = db.settings.categories[0] || '';
       }
 
       if (item) {
@@ -942,8 +1035,8 @@
           document.getElementById('imagePreviewBox').classList.remove('hidden');
         }
         if (currentTab === 'coupons') {
-          const savedPlat = item.platform || 'Momo';
-          if (PRESET_PLATFORMS.includes(savedPlat)) {
+          const savedPlat = item.platform || db.settings.platforms[0] || '其他';
+          if (db.settings.platforms.includes(savedPlat)) {
             document.getElementById('fPlatform').value = savedPlat;
             toggleCustomPlatform();
           } else {
@@ -961,7 +1054,15 @@
           document.getElementById('fEndDate').value = item.endDate || '';
           document.getElementById('fPromoDetail').value = item.promoDetail || '';
         } else if (currentTab === 'spots') {
-          document.getElementById('fCategory').value = item.category || '美食餐廳';
+          const catSelect = document.getElementById('fCategory');
+          const savedCat = item.category || db.settings.categories[0] || '';
+          if (savedCat && !db.settings.categories.includes(savedCat)) {
+            const opt = document.createElement('option');
+            opt.value = savedCat;
+            opt.textContent = savedCat;
+            catSelect.appendChild(opt);
+          }
+          catSelect.value = savedCat;
           document.getElementById('fArea').value = item.area || '';
           document.getElementById('fMapUrl').value = item.mapUrl || '';
         }
@@ -1270,7 +1371,13 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (parsed.coupons && parsed.promos && parsed.spots) {
-            db = parsed;
+            db = {
+              coupons: parsed.coupons,
+              promos: parsed.promos,
+              spots: parsed.spots,
+              settings: ensureSettings(parsed)
+            };
+            populateSelectOptions();
             render();
             await saveDB();
             closeCloudModal();
@@ -1283,6 +1390,161 @@
         }
       };
       reader.readAsText(file);
+    }
+
+    // ================= 系統維護管理（兌換通路 / 口袋名單類型） =================
+    function openSettingsModal(tab = 'platforms') {
+      switchSettingsTab(tab);
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function switchSettingsTab(tab) {
+      currentSettingsTab = tab;
+      ['platforms', 'categories'].forEach(t => {
+        const btn = document.getElementById(`stab-${t}`);
+        if (t === tab) {
+          btn.className = 'py-2 rounded-lg bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm transition';
+        } else {
+          btn.className = 'py-2 rounded-lg text-slate-600 dark:text-slate-400 transition';
+        }
+      });
+      const input = document.getElementById('newOptionInput');
+      input.value = '';
+      input.placeholder = tab === 'platforms'
+        ? '輸入新兌換通路（如：全聯、LINE）...'
+        : '輸入新類型（如：🍜 美食餐廳、🏕️ 景點）...';
+      renderSettingsList();
+    }
+
+    function renderSettingsList() {
+      const list = db.settings[currentSettingsTab] || [];
+      const container = document.getElementById('settingsListContainer');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">目前沒有項目，請在上方輸入新增</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((val, idx) => `
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl px-3 py-2 text-sm">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="text-xs font-mono text-slate-400 w-5 shrink-0">${idx + 1}.</span>
+            <span id="opt-label-${idx}" class="font-medium text-slate-800 dark:text-slate-100 truncate">${val}</span>
+            <input id="opt-edit-${idx}" type="text" value="${val.replace(/"/g, '&quot;')}"
+              class="hidden flex-1 bg-white dark:bg-slate-900 border border-blue-500 rounded-lg px-2 py-1 text-xs text-slate-800 dark:text-slate-100 focus:outline-none"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveOptionEdit(${idx}); } else if(event.key==='Escape'){ renderSettingsList(); }" />
+          </div>
+          <div class="flex items-center gap-1 shrink-0 ml-2">
+            <button type="button" onclick="moveSettingOption(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="上移"
+              class="p-1.5 rounded-lg text-xs ${idx === 0 ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">▲</button>
+            <button type="button" onclick="moveSettingOption(${idx}, 1)" ${idx === list.length - 1 ? 'disabled' : ''} title="下移"
+              class="p-1.5 rounded-lg text-xs ${idx === list.length - 1 ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">▼</button>
+            <button type="button" id="opt-edit-btn-${idx}" onclick="startOptionEdit(${idx})" title="編輯名稱"
+              class="p-1.5 rounded-lg text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60">✏️</button>
+            <button type="button" id="opt-save-btn-${idx}" onclick="saveOptionEdit(${idx})" title="儲存名稱"
+              class="hidden px-2 py-1 rounded-lg text-xs bg-blue-600 text-white font-semibold">儲存</button>
+            <button type="button" onclick="deleteSettingOption(${idx})" title="刪除"
+              class="p-1.5 rounded-lg text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/60">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function addSettingOption(e) {
+      e.preventDefault();
+      const input = document.getElementById('newOptionInput');
+      const val = input.value.trim();
+      if (!val) return;
+      if (currentSettingsTab === 'platforms' && val === '其他') {
+        showToast('「其他」為系統保留選項，無需重複新增');
+        return;
+      }
+      const list = db.settings[currentSettingsTab];
+      if (list.includes(val)) {
+        showToast('此名稱已存在於清單中！');
+        return;
+      }
+      list.push(val);
+      input.value = '';
+      renderSettingsList();
+      populateSelectOptions();
+      await saveDB();
+      showToast(`已新增「${val}」並同步至雲端`);
+    }
+
+    function startOptionEdit(idx) {
+      document.getElementById(`opt-label-${idx}`).classList.add('hidden');
+      document.getElementById(`opt-edit-btn-${idx}`).classList.add('hidden');
+      const input = document.getElementById(`opt-edit-${idx}`);
+      input.classList.remove('hidden');
+      document.getElementById(`opt-save-btn-${idx}`).classList.remove('hidden');
+      input.focus();
+      input.select();
+    }
+
+    async function saveOptionEdit(idx) {
+      const input = document.getElementById(`opt-edit-${idx}`);
+      if (!input) return;
+      const newVal = input.value.trim();
+      const list = db.settings[currentSettingsTab];
+      const oldVal = list[idx];
+      if (!newVal || newVal === oldVal) {
+        renderSettingsList();
+        return;
+      }
+      if (list.includes(newVal)) {
+        showToast('此名稱已存在，請使用其他名稱');
+        return;
+      }
+      list[idx] = newVal;
+      renderSettingsList();
+      populateSelectOptions();
+      await saveDB();
+      showToast(`已更新為「${newVal}」`);
+    }
+
+    async function moveSettingOption(idx, direction) {
+      const list = db.settings[currentSettingsTab];
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= list.length) return;
+      const temp = list[idx];
+      list[idx] = list[targetIdx];
+      list[targetIdx] = temp;
+      renderSettingsList();
+      populateSelectOptions();
+      await saveDB();
+    }
+
+    function deleteSettingOption(idx) {
+      const list = db.settings[currentSettingsTab];
+      if (list.length <= 1) {
+        showToast('至少需保留一個選項！');
+        return;
+      }
+      const targetName = list[idx];
+      showConfirm(`確定要刪除「${targetName}」嗎？（既有紀錄的文字不會受影響）`, async () => {
+        list.splice(idx, 1);
+        renderSettingsList();
+        populateSelectOptions();
+        await saveDB();
+        showToast(`已刪除「${targetName}」`);
+      });
+    }
+
+    function resetDefaultSettings() {
+      const label = currentSettingsTab === 'platforms' ? '兌換通路' : '口袋名單類型';
+      showConfirm(`確定要將「${label}」恢復為系統預設值嗎？`, async () => {
+        db.settings[currentSettingsTab] = currentSettingsTab === 'platforms'
+          ? [...DEFAULT_PLATFORMS]
+          : [...DEFAULT_CATEGORIES];
+        renderSettingsList();
+        populateSelectOptions();
+        await saveDB();
+        showToast(`已恢復預設${label}`);
+      });
     }
 
     // 確保 DOM 載入完成後再初始化執行
